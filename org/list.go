@@ -27,7 +27,11 @@ type DescriptiveListItem struct {
 }
 
 var unorderedListRegexp = regexp.MustCompile(`^(\s*)([+*-])(\s+(.*)|$)`)
-var orderedListRegexp = regexp.MustCompile(`^(\s*)(([0-9]+|[a-zA-Z])[.)])(\s+(.*)|$)`)
+
+// Ordered-list bullets are numeric only, matching Emacs Org's default
+// (org-list-allow-alphabetical is nil). Allowing single letters made
+// prose like "J. Smith" or "a) foo" spuriously start a list.
+var orderedListRegexp = regexp.MustCompile(`^(\s*)(([0-9]+)[.)])(\s+(.*)|$)`)
 var descriptiveListItemRegexp = regexp.MustCompile(`\s::(\s|$)`)
 var listItemValueRegexp = regexp.MustCompile(`\[@(\d+)\]\s`)
 var listItemStatusRegexp = regexp.MustCompile(`\[( |X|-)\]\s`)
