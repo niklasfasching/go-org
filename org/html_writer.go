@@ -332,7 +332,7 @@ func (w *HTMLWriter) WriteHeadline(h Headline) {
 	section, childHeadlines := splitHeadlineSection(h.Children)
 	sectionContent := w.WriteNodesAsString(section...)
 	if sectionContent != "" || len(childHeadlines) > 0 {
-		w.WriteString(fmt.Sprintf(`<div id="outline-text-%s" class="outline-text-%d">`, h.ID(), level) + "\n" + sectionContent + "</div>\n")
+		w.WriteString(fmt.Sprintf(`<div id="text-%s" class="outline-text-%d">`, h.ID(), level) + "\n" + sectionContent + "</div>\n")
 	}
 	WriteNodes(w, childHeadlines...)
 	w.WriteString("</div>\n")
