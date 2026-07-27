@@ -25,6 +25,7 @@ import (
 
 type Configuration struct {
 	MaxEmphasisNewLines int                                   // Maximum number of newlines inside an emphasis. See org-emphasis-regexp-components newline.
+	TabWidth            int                                   // Column width of a tab when de-indenting SRC/EXAMPLE blocks. Mirrors Emacs's tab-width (default 8). 0 is treated as 8.
 	AutoLink            bool                                  // Try to convert text passages that look like hyperlinks into hyperlinks.
 	DefaultSettings     map[string]string                     // Default values for settings that are overriden by setting the same key in BufferSettings.
 	Log                 *log.Logger                           // Log is used to print warnings during parsing.
@@ -88,6 +89,7 @@ func New() *Configuration {
 	return &Configuration{
 		AutoLink:            true,
 		MaxEmphasisNewLines: 1,
+		TabWidth:            8,
 		DefaultSettings: map[string]string{
 			"TODO":         "TODO | DONE",
 			"EXCLUDE_TAGS": "noexport",

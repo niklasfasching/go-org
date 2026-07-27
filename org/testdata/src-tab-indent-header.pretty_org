@@ -1,0 +1,4 @@
+#+BEGIN_SRC python
+if x:
+  for i in xs:
+           g(i)#+END_SRC
