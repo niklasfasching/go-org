@@ -37,7 +37,7 @@ type Include struct {
 var keywordRegexp = regexp.MustCompile(`^(\s*)#\+([^:]+):(\s+(.*)|$)`)
 var commentRegexp = regexp.MustCompile(`^(\s*)#\s(.*)`)
 
-var includeFileRegexp = regexp.MustCompile(`(?i)^"([^"]+)" (src|example|export) (\w+)$`)
+var includeFileRegexp = regexp.MustCompile(`(?i)^"([^"]+)"\s+(src|example|export)\s+(\w+)(?:\s+:minlevel\s+\d+)?$`)
 var attributeRegexp = regexp.MustCompile(`(?:^|\s+)(:[-\w]+)\s+(.*)$`)
 
 func lexKeywordOrComment(line string) (token, bool) {
