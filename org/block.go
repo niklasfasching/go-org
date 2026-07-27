@@ -77,9 +77,22 @@ func (d *Document) parseBlock(i int, parentStop stopFn) (int, Node) {
 	}
 	block, i := Block{name, parameters, nil, nil}, i+1
 	if isRawTextBlock(name) {
-		rawText := ""
+		// First pass: collect all lines w/ block-header-lvl trim
+		// applied (so lines indented less than the header don't
+		// underflow).
+		lines := []string{}
 		for ; !stop(d, i); i++ {
-			rawText += trim(d.tokens[i].matches[0]) + "\n"
+			lines = append(lines, trim(d.tokens[i].matches[0]))
+		}
+		// Second pass: strip the common leading whitespace across
+		// all non-empty lines. Matches Emacs Org's default
+		// (org-src-preserve-indentation nil): the min indent of
+		// content lines becomes column 0. Empty lines don't
+		// participate in the min.
+		stripped := stripCommonLeadingWhitespace(lines)
+		rawText := strings.Join(stripped, "\n")
+		if len(stripped) > 0 {
+			rawText += "\n"
 		}
 		if name == "EXAMPLE" || (name == "SRC" && len(parameters) >= 1 && parameters[0] == "org") {
 			rawText = exampleBlockEscapeRegexp.ReplaceAllString(rawText, "$1$2$3$4")
@@ -151,6 +164,39 @@ func trimIndentUpTo(max int) func(string) string {
 		}
 		return line[i:]
 	}
+}
+
+// stripCommonLeadingWhitespace removes the longest common prefix of
+// leading whitespace (spaces & tabs) shared by every non-empty line.
+// Matches Emacs Org's default (org-src-preserve-indentation nil):
+// the min indent of content lines becomes column 0. Empty lines
+// don't participate in the min & are returned unchanged.
+func stripCommonLeadingWhitespace(lines []string) []string {
+	minIndent := -1
+	for _, l := range lines {
+		if strings.TrimSpace(l) == "" {
+			continue
+		}
+		n := 0
+		for n < len(l) && (l[n] == ' ' || l[n] == '\t') {
+			n++
+		}
+		if minIndent < 0 || n < minIndent {
+			minIndent = n
+		}
+	}
+	if minIndent <= 0 {
+		return lines
+	}
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		if len(l) < minIndent {
+			out[i] = l
+		} else {
+			out[i] = l[minIndent:]
+		}
+	}
+	return out
 }
 
 func splitParameters(s string) []string {
