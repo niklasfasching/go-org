@@ -321,10 +321,33 @@ func (w *HTMLWriter) WriteHeadline(h Headline) {
 		w.WriteString(fmt.Sprintf(`<span class="tags">%s</span>`, strings.Join(tags, "&#xa0;")))
 	}
 	w.WriteString(fmt.Sprintf("\n</h%d>\n", level))
-	if content := w.WriteNodesAsString(h.Children...); content != "" {
-		w.WriteString(fmt.Sprintf(`<div id="outline-text-%s" class="outline-text-%d">`, h.ID(), level) + "\n" + content + "</div>\n")
+
+	// Emacs Org models the content before the first child headline as
+	// a separate "section" element, wrapped in
+	// <div class="outline-text-N">, and emits child headlines as
+	// siblings AFTER that div (not nested inside it). The section div
+	// is present whenever the headline has section content OR child
+	// headlines; a headline with neither gets no div at all. See
+	// org-html-section in ox-html.el.
+	section, childHeadlines := splitHeadlineSection(h.Children)
+	sectionContent := w.WriteNodesAsString(section...)
+	if sectionContent != "" || len(childHeadlines) > 0 {
+		w.WriteString(fmt.Sprintf(`<div id="outline-text-%s" class="outline-text-%d">`, h.ID(), level) + "\n" + sectionContent + "</div>\n")
 	}
+	WriteNodes(w, childHeadlines...)
 	w.WriteString("</div>\n")
+}
+
+// splitHeadlineSection partitions a headline's children into the
+// leading "section" nodes (everything before the first child
+// Headline) and the child headlines (from the first Headline on).
+func splitHeadlineSection(children []Node) (section, headlines []Node) {
+	for i, c := range children {
+		if _, ok := c.(Headline); ok {
+			return children[:i], children[i:]
+		}
+	}
+	return children, nil
 }
 
 func (w *HTMLWriter) WriteText(t Text) {

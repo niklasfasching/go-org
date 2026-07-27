@@ -1,0 +1,10 @@
+* Parent with body and a child
+Body text before the first child headline.
+** Child
+Child body.
+
+* Parent with only a child
+** Sole child
+Only child body.
+
+* Lonely headline with no content
