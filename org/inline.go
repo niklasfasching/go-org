@@ -249,6 +249,16 @@ func (d *Document) parseLatexFragment(input string, start int, pairLength int) (
 	if pairLength == 1 && input[start:start+2] == "$$" {
 		pairLength = 2
 	}
+	// Single "$...$" shorthand needs stricter guards than \(...\) or
+	// $$...$$ so ordinary prose with currency ("$3,000", "$900") is
+	// not swallowed as math. Mirrors Emacs Org's org-latex-regexps
+	// "$"/"$1" entries: a fragment must (a) not be preceded by "$",
+	// (b) not have a blank / , ; . $ right after the opening "$", (c)
+	// not have a blank / , . $ right before the closing "$", and (d)
+	// be followed by punctuation, whitespace, a bracket/quote, or EOL.
+	if pairLength == 1 && input[start] == '$' {
+		return d.parseDollarLatexFragment(input, start)
+	}
 	openingPair := input[start : start+pairLength]
 	closingPair := latexFragmentPairs[openingPair]
 	if i := strings.Index(input[start+pairLength:], closingPair); i != -1 {
@@ -256,6 +266,60 @@ func (d *Document) parseLatexFragment(input string, start int, pairLength int) (
 		return i + pairLength + pairLength, LatexFragment{openingPair, closingPair, content}
 	}
 	return 0, nil
+}
+
+// dollarForbiddenAfterOpen and dollarForbiddenBeforeClose reproduce the
+// character classes from Emacs Org's org-latex-regexps "$" entry.
+const dollarForbiddenAfterOpen = " \t\n\r,;.$"
+const dollarForbiddenBeforeClose = " \t\n\r,.$"
+
+func (d *Document) parseDollarLatexFragment(input string, start int) (int, Node) {
+	if start > 0 && input[start-1] == '$' {
+		return 0, nil
+	}
+	first := input[start+1]
+	if strings.IndexByte(dollarForbiddenAfterOpen, first) >= 0 {
+		return 0, nil
+	}
+	// Single-char fragment "$x$".
+	if start+2 < len(input) && input[start+2] == '$' {
+		if dollarClosingContextOK(input, start+3) {
+			content := d.parseRawInline(input[start+1 : start+2])
+			return 3, LatexFragment{"$", "$", content}
+		}
+		return 0, nil
+	}
+	// Multi-char fragment; scan for a closing "$" that has a non-blank
+	// char before it and a valid following context. Content may not
+	// contain another "$" and spans at most a few newlines.
+	for i := start + 2; i < len(input); i++ {
+		c := input[i]
+		if c == '$' {
+			if strings.IndexByte(dollarForbiddenBeforeClose, input[i-1]) >= 0 {
+				return 0, nil
+			}
+			if !dollarClosingContextOK(input, i+1) {
+				return 0, nil
+			}
+			content := d.parseRawInline(input[start+1 : i])
+			return i + 1 - start, LatexFragment{"$", "$", content}
+		}
+	}
+	return 0, nil
+}
+
+// dollarClosingContextOK reports whether the character at index i (just
+// past a closing "$") is a valid fragment terminator: punctuation,
+// whitespace, an opening/closing bracket, a quote, "'", or end of input.
+func dollarClosingContextOK(input string, i int) bool {
+	if i >= len(input) {
+		return true
+	}
+	switch input[i] {
+	case ' ', '\t', '\n', '\r', '.', ',', '?', ';', ':', '"', '\'', ')', '(', '[', ']', '}', '{', '!', '-':
+		return true
+	}
+	return false
 }
 
 func (d *Document) parseSubOrSuperScript(input string, start int) (int, Node) {

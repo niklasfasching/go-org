@@ -1,0 +1,7 @@
+A salary of $3,000 and a raise of $900 are plain currency.
+
+Inline math $x$ and $\pi$ are fragments.
+
+No fragment when $ has a space after it, like $ 5.
+
+A price at end of clause ($5) stays plain.
