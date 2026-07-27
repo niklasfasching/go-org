@@ -415,10 +415,10 @@ func (w *HTMLWriter) WriteRegularLink(l RegularLink) {
 	switch l.Kind() {
 	case "image":
 		if l.Description == nil {
-			w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s" />`, url, url, url))
+			w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s"%s />`, url, url, url, svgClassAttr(url)))
 		} else {
 			description := strings.TrimPrefix(String(l.Description...), "file:")
-			w.WriteString(fmt.Sprintf(`<a href="%s"><img src="%s" alt="%s" /></a>`, url, description, description))
+			w.WriteString(fmt.Sprintf(`<a href="%s"><img src="%s" alt="%s"%s /></a>`, url, description, description, svgClassAttr(url)))
 		}
 	case "video":
 		if l.Description == nil {
