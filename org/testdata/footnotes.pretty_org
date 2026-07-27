@@ -22,8 +22,7 @@ Please note that the footnotes section is not automatically excluded from the ex
 - and other elements
   - like blocks
     #+BEGIN_SRC
-    other non-plain
-    #+END_SRC
+    other non-plain#+END_SRC
   - and tables
     | 1 | a |
     | 2 | b |

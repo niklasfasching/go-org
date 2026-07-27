@@ -185,6 +185,7 @@ won&#39;t be included in the table of contents.
 *** headline 3 not in toc
 ** anoter headline 2 not in toc
 you get the gist...
+
 </pre>
 </div>
 </div>
@@ -201,6 +202,7 @@ multiple
 lines.</p>
 <p>
 Paragraphs can contain inline markup like <em>emphasis</em> <strong>strong</strong>  and links <a href="https://www.example.com">example.com</a> and stuff.</p>
+
 </li>
 <li>
 <p>example block</p>
@@ -236,6 +238,7 @@ jobs:
       run: |
         text=&#34;https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} failed&#34;
         curl --silent --output /dev/null ${{secrets.TELEGRAM_URL}} -d &#34;chat_id=${{secrets.TELEGRAM_CHAT_ID}}&amp;text=${text}&#34;
+
 </pre>
 </li>
 </ul>

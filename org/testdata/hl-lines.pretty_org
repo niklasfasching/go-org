@@ -5,5 +5,4 @@ Lines in a source block can be highlighted with =:hl_lines=.
 (+ 1 2)
 (+ 1 2)
 (+ 1 2)
-(+ 1 2)
-#+END_SRC
+(+ 1 2)#+END_SRC

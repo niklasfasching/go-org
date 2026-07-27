@@ -5,8 +5,7 @@
 #+ATTR_HTML: :class a b
 #+ATTR_HTML: :id it :class c d
 #+BEGIN_SRC sh
-echo "a bash source block with custom html attributes"
-#+END_SRC
+echo "a bash source block with custom html attributes"#+END_SRC
 
 and an image with custom html attributes and a caption
 #+CAPTION: kittens!
@@ -19,8 +18,7 @@ named paragraph
 
 #+NAME: bar
 #+BEGIN_SRC
-named block
-#+END_SRC
+named block#+END_SRC
 
 # comments must have whitespace after the hashtag
 #not a comment because there's no space after the hashtag
@@ -28,7 +26,6 @@ named block
 * table of contents
 A table of contents can be rendered anywhere in the document by using
 #+BEGIN_SRC org
-,#+TOC: headlines $n
-#+END_SRC
+,#+TOC: headlines $n#+END_SRC
 Where =$n= is the max headline lvl that will be included. You can use =headlines 0= to include all headlines.
 #+TOC: headlines 0

@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode"
 
 	u "net/url"
 
@@ -659,7 +658,11 @@ func (w *HTMLWriter) blockContent(name string, children []Node) string {
 		out := w.String()
 		w.Builder, w.htmlEscape = builder, htmlEscape
 
-		return strings.TrimRightFunc(strings.TrimLeftFunc(out, IsNewLineChar), unicode.IsSpace)
+		// Preserve leading & trailing blank lines within the block
+		// (Emacs keeps them verbatim). parseBlock already dropped the
+		// single structural final newline, so nothing more to trim
+		// here.
+		return out
 	} else {
 		return w.WriteNodesAsString(children...)
 	}

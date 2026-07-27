@@ -1,6 +1,5 @@
 - list item
   #+BEGIN_SRC python
   from x import y
-  import z
-  #+END_SRC
+  import z#+END_SRC
 - next item

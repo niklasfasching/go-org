@@ -94,10 +94,12 @@ func (d *Document) parseBlock(i int, parentStop stopFn) (int, Node) {
 		// blocks are emitted verbatim, keeping their tabs.
 		expandTabs := name == "SRC"
 		stripped := stripCommonLeadingWhitespace(lines, expandTabs)
+		// Join without an extra trailing newline: Emacs's block value
+		// is the verbatim inter-marker text with its single final
+		// newline removed, so leading & trailing BLANK lines are
+		// preserved. The <pre>/<div> wrapper in the writer supplies
+		// the surrounding newlines.
 		rawText := strings.Join(stripped, "\n")
-		if len(stripped) > 0 {
-			rawText += "\n"
-		}
 		if name == "EXAMPLE" || (name == "SRC" && len(parameters) >= 1 && parameters[0] == "org") {
 			rawText = exampleBlockEscapeRegexp.ReplaceAllString(rawText, "$1$2$3$4")
 		}

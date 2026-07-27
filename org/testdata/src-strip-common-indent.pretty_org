@@ -1,5 +1,4 @@
 #+BEGIN_SRC python
 from sympy import *
 import timeit
-x = 1
-#+END_SRC
+x = 1#+END_SRC
