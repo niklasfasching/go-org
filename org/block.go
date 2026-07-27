@@ -166,23 +166,50 @@ func trimIndentUpTo(max int) func(string) string {
 	}
 }
 
-// stripCommonLeadingWhitespace removes the longest common prefix of
-// leading whitespace (spaces & tabs) shared by every non-empty line.
-// Matches Emacs Org's default (org-src-preserve-indentation nil):
-// the min indent of content lines becomes column 0. Empty lines
-// don't participate in the min & are returned unchanged.
+// srcTabWidth is the tab width Emacs Org assumes when computing and
+// expanding indentation in code blocks (its default tab-width).
+const srcTabWidth = 8
+
+// stripCommonLeadingWhitespace removes the maximum common indentation
+// shared by every non-empty line, reproducing Emacs Org's
+// org-do-remove-indentation (used by org-export-unravel-code when
+// org-src-preserve-indentation is nil) followed by htmlize's tab
+// expansion:
+//
+//   - The common indent is the minimum leading-whitespace width in
+//     visual columns, with tabs advancing to the next multiple of 8.
+//   - From each line, leading whitespace characters are removed WHOLE
+//     (never splitting a tab) while the cumulative removed width stays
+//     within the common indent. A leading tab wider than the common
+//     indent is therefore left in place rather than partially eaten.
+//   - Any leading tab that survives is then expanded to spaces (tab
+//     stops at multiples of 8), matching htmlize's rendered output.
+//
+// Empty lines don't participate in the min & are returned unchanged.
 func stripCommonLeadingWhitespace(lines []string) []string {
+	indentColumns := func(l string) (col, off int) {
+		for off < len(l) {
+			switch l[off] {
+			case ' ':
+				col++
+			case '\t':
+				col += srcTabWidth - col%srcTabWidth
+			default:
+				return col, off
+			}
+			off++
+		}
+		return col, off
+	}
+
 	minIndent := -1
 	for _, l := range lines {
 		if strings.TrimSpace(l) == "" {
 			continue
 		}
-		n := 0
-		for n < len(l) && (l[n] == ' ' || l[n] == '\t') {
-			n++
-		}
-		if minIndent < 0 || n < minIndent {
-			minIndent = n
+		col, _ := indentColumns(l)
+		if minIndent < 0 || col < minIndent {
+			minIndent = col
 		}
 	}
 	if minIndent <= 0 {
@@ -190,11 +217,40 @@ func stripCommonLeadingWhitespace(lines []string) []string {
 	}
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		if len(l) < minIndent {
+		if strings.TrimSpace(l) == "" {
 			out[i] = l
-		} else {
-			out[i] = l[minIndent:]
+			continue
 		}
+		// Remove whole leading-whitespace chars while the running
+		// removed width stays <= minIndent (don't split a tab).
+		removed, off := 0, 0
+		for off < len(l) {
+			w := 1
+			if l[off] == '\t' {
+				w = srcTabWidth - removed%srcTabWidth
+			} else if l[off] != ' ' {
+				break
+			}
+			if removed+w > minIndent {
+				break
+			}
+			removed += w
+			off++
+		}
+		// Expand any leading tabs that survived into spaces (tab
+		// stops at multiples of 8, counting from column 0).
+		rest := l[off:]
+		col := 0
+		j := 0
+		for j < len(rest) && (rest[j] == ' ' || rest[j] == '\t') {
+			if rest[j] == '\t' {
+				col += srcTabWidth - col%srcTabWidth
+			} else {
+				col++
+			}
+			j++
+		}
+		out[i] = strings.Repeat(" ", col) + rest[j:]
 	}
 	return out
 }
