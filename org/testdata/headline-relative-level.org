@@ -1,0 +1,9 @@
+** Second-level headline as shallowest
+Body under a headline whose star count is 2 but which is the
+shallowest headline in the document.
+
+*** Deeper child
+Child body.
+
+** Another second-level
+More body.

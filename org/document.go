@@ -44,6 +44,7 @@ type Document struct {
 	NamedNodes     map[string]Node
 	Outline        Outline           // Outline is a Table Of Contents for the document and contains all sections (headline + content).
 	BufferSettings map[string]string // Settings contains all settings that were parsed from keywords.
+	MinHeadlineLvl int               // MinHeadlineLvl is the smallest Lvl among top-level headlines (1 if none); mirrors Org's export min-level for relative heading depth.
 	Error          error
 }
 
@@ -149,7 +150,27 @@ func (c *Configuration) Parse(input io.Reader, path string) (d *Document) {
 	d.tokenize(input)
 	_, nodes := d.parseMany(0, func(d *Document, i int) bool { return i >= len(d.tokens) })
 	d.Nodes = nodes
+	d.MinHeadlineLvl = minHeadlineLvl(nodes)
 	return d
+}
+
+// minHeadlineLvl returns the smallest Lvl among the top-level
+// Headline nodes in nodes, or 1 when there are none. It mirrors
+// Emacs Org's org-export--get-min-level: heading depth in the output
+// is relative to the shallowest headline actually present, so a
+// document whose top headline is "**" still renders that headline as
+// <h2> (TopLevelHLevel) rather than <h3>.
+func minHeadlineLvl(nodes []Node) int {
+	min := 0
+	for _, n := range nodes {
+		if h, ok := n.(Headline); ok && (min == 0 || h.Lvl < min) {
+			min = h.Lvl
+		}
+	}
+	if min == 0 {
+		return 1
+	}
+	return min
 }
 
 // Silent disables all logging of warnings during parsing.

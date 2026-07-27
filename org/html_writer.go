@@ -296,7 +296,11 @@ func (w *HTMLWriter) WriteHeadline(h Headline) {
 		return
 	}
 
-	level := (h.Lvl - 1) + w.TopLevelHLevel
+	minLvl := w.document.MinHeadlineLvl
+	if minLvl == 0 {
+		minLvl = 1
+	}
+	level := (h.Lvl - minLvl) + w.TopLevelHLevel
 
 	w.WriteString(fmt.Sprintf(`<div id="outline-container-%s" class="outline-%d">`, h.ID(), level) + "\n")
 	w.WriteString(fmt.Sprintf(`<h%d id="%s">`, level, h.ID()) + "\n")
