@@ -89,7 +89,11 @@ func (d *Document) parseBlock(i int, parentStop stopFn) (int, Node) {
 		// (org-src-preserve-indentation nil): the min indent of
 		// content lines becomes column 0. Empty lines don't
 		// participate in the min.
-		stripped := stripCommonLeadingWhitespace(lines)
+		// Only SRC blocks are fontified by htmlize, which expands any
+		// surviving leading tabs to spaces. EXAMPLE (and org-escaped)
+		// blocks are emitted verbatim, keeping their tabs.
+		expandTabs := name == "SRC"
+		stripped := stripCommonLeadingWhitespace(lines, expandTabs)
 		rawText := strings.Join(stripped, "\n")
 		if len(stripped) > 0 {
 			rawText += "\n"
@@ -186,7 +190,7 @@ const srcTabWidth = 8
 //     stops at multiples of 8), matching htmlize's rendered output.
 //
 // Empty lines don't participate in the min & are returned unchanged.
-func stripCommonLeadingWhitespace(lines []string) []string {
+func stripCommonLeadingWhitespace(lines []string, expandTabs bool) []string {
 	indentColumns := func(l string) (col, off int) {
 		for off < len(l) {
 			switch l[off] {
@@ -216,9 +220,10 @@ func stripCommonLeadingWhitespace(lines []string) []string {
 		// No non-empty lines.
 		return lines
 	}
-	// Note: even when minIndent == 0 we must still walk every line to
-	// expand leading tabs to spaces (htmlize renders them expanded),
-	// so we do not early-return here.
+	if minIndent == 0 && !expandTabs {
+		// Nothing to strip and (EXAMPLE block) no tab expansion.
+		return lines
+	}
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		if strings.TrimSpace(l) == "" {
@@ -241,9 +246,15 @@ func stripCommonLeadingWhitespace(lines []string) []string {
 			removed += w
 			off++
 		}
-		// Expand any leading tabs that survived into spaces (tab
-		// stops at multiples of 8, counting from column 0).
 		rest := l[off:]
+		if !expandTabs {
+			// EXAMPLE blocks keep any surviving leading tab verbatim.
+			out[i] = rest
+			continue
+		}
+		// SRC blocks: expand any surviving leading tabs to spaces (tab
+		// stops at multiples of 8, counting from column 0) to match
+		// htmlize's fontified output.
 		col := 0
 		j := 0
 		for j < len(rest) && (rest[j] == ' ' || rest[j] == '\t') {

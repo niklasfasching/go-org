@@ -4,3 +4,8 @@
 	  indented_with_tab
   end
 #+END_SRC
+
+#+BEGIN_EXAMPLE
+  base line
+	tab-indented line kept verbatim
+#+END_EXAMPLE
