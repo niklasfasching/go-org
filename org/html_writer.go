@@ -349,10 +349,21 @@ func (w *HTMLWriter) WriteEmphasis(e Emphasis) {
 }
 
 func (w *HTMLWriter) WriteLatexFragment(l LatexFragment) {
-	w.WriteString(l.OpeningPair)
+	// Emacs ox-html normalizes the TeX shorthand delimiters $...$ and
+	// $$...$$ to \(...\) and \[...\] respectively (the forms MathJax
+	// consumes). Mirror that here so downstream math tooling sees the
+	// same delimiters regardless of the source shorthand.
+	open, close := l.OpeningPair, l.ClosingPair
+	switch open {
+	case "$$":
+		open, close = `\[`, `\]`
+	case "$":
+		open, close = `\(`, `\)`
+	}
+	w.WriteString(open)
 	// See WriteLatexBlock: LaTeX content must not be HTML-escaped.
 	writeLatexRaw(w, l.Content)
-	w.WriteString(l.ClosingPair)
+	w.WriteString(close)
 }
 
 // writeLatexRaw walks the children of a LatexFragment/LatexBlock
