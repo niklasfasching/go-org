@@ -36,6 +36,13 @@ type HTMLWriter struct {
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
 
+	// ListTags maps a list kind ("unordered", "ordered",
+	// "descriptive") to the opening and closing HTML tags used to
+	// render it. When a kind is absent, the package default
+	// (defaultListTags) is used. Emacs ox-html adds class="org-ul",
+	// "org-ol" and "org-dl"; set this to match.
+	ListTags map[string][]string
+
 	strings.Builder
 	document   *Document
 	htmlEscape bool
@@ -60,7 +67,7 @@ var emphasisTags = map[string][]string{
 	"^{}": {"<sup>", "</sup>"},
 }
 
-var listTags = map[string][]string{
+var defaultListTags = map[string][]string{
 	"unordered":   {"<ul>", "</ul>"},
 	"ordered":     {"<ol>", "</ol>"},
 	"descriptive": {"<dl>", "</dl>"},
@@ -450,7 +457,10 @@ func (w *HTMLWriter) WriteMacro(m Macro) {
 }
 
 func (w *HTMLWriter) WriteList(l List) {
-	tags, ok := listTags[l.Kind]
+	tags, ok := w.ListTags[l.Kind]
+	if !ok {
+		tags, ok = defaultListTags[l.Kind]
+	}
 	if !ok {
 		panic(fmt.Sprintf("bad list kind %#v", l))
 	}
