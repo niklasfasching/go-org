@@ -194,6 +194,22 @@ func (w *OrgWriter) WriteInclude(i Include) {
 	w.WriteKeyword(i.Keyword)
 }
 
+// WriteCitation round-trips a Citation back to its Org-source form,
+// preserving style and per-ref/global affixes. Used by the
+// pretty-printer for fixture testing.
+func (w *OrgWriter) WriteCitation(c Citation) {
+	w.WriteString(citationLiteral(c))
+}
+
+// WriteRawHTML round-trips a RawHTML node via @@html:...@@ inline
+// export block syntax so a parse -> pretty-print -> parse cycle
+// preserves the content.
+func (w *OrgWriter) WriteRawHTML(r RawHTML) {
+	w.WriteString("@@html:")
+	w.WriteString(r.Content)
+	w.WriteString("@@")
+}
+
 func (w *OrgWriter) WriteNodeWithMeta(n NodeWithMeta) {
 	for _, ns := range n.Meta.Caption {
 		w.WriteString("#+CAPTION: ")

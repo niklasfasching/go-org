@@ -31,6 +31,13 @@ type Configuration struct {
 	Log                 *log.Logger                           // Log is used to print warnings during parsing.
 	ReadFile            func(filename string) ([]byte, error) // ReadFile is used to read e.g. #+INCLUDE files.
 	ResolveLink         func(protocol string, description []Node, link string) Node
+	// ResolveCite is called for every parsed [cite:...] / [citet:...]
+	// citation. Return a Node to substitute for the citation (e.g. an
+	// anchor tag pointing at a bibliography entry) or nil to fall back
+	// to a literal pass-through rendering. Nil-by-default so
+	// downstreams that do not install a handler behave like a text
+	// pass-through instead of erroring.
+	ResolveCite func(c Citation) Node
 }
 
 // Document contains the parsing results and a pointer to the Configuration.
@@ -98,6 +105,10 @@ func New() *Configuration {
 		ResolveLink: func(protocol string, description []Node, link string) Node {
 			return RegularLink{protocol, description, link, false}
 		},
+		// ResolveCite intentionally left nil; WriteCitation's
+		// fallback emits the literal source-form text of the
+		// citation. See citation.go:citationLiteral.
+		ResolveCite: nil,
 	}
 }
 

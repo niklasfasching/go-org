@@ -223,6 +223,27 @@ func (w *HTMLWriter) WriteInclude(i Include) {
 	WriteNodes(w, i.Resolve())
 }
 
+// WriteCitation renders a Citation via the document's ResolveCite
+// hook if installed; otherwise falls back to the literal source-form
+// text (matching Emacs Org's own behavior when no cite processor is
+// registered). Consumers that want author-year, numeric, or footnote
+// styles register a ResolveCite that returns a suitable Node
+// (typically RegularLink or a custom RawHTML node).
+func (w *HTMLWriter) WriteCitation(c Citation) {
+	if w.document != nil && w.document.ResolveCite != nil {
+		if n := w.document.ResolveCite(c); n != nil {
+			WriteNodes(w, n)
+			return
+		}
+	}
+	w.WriteString(html.EscapeString(citationLiteral(c)))
+}
+
+// WriteRawHTML emits the RawHTML content verbatim with no escaping.
+// Used by consumers of ResolveLink / ResolveCite to inject
+// pre-formatted HTML fragments.
+func (w *HTMLWriter) WriteRawHTML(r RawHTML) { w.WriteString(r.Content) }
+
 func (w *HTMLWriter) WriteFootnoteDefinition(f FootnoteDefinition) {
 	w.footnotes.updateDefinition(f)
 }
