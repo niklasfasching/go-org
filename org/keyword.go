@@ -25,6 +25,7 @@ type NodeWithMeta struct {
 }
 
 type Metadata struct {
+	Name           string
 	Caption        [][]Node
 	HTMLAttributes [][]string
 }
@@ -106,6 +107,13 @@ func (d *Document) parseAffiliated(i int, stop stopFn) (int, Node) {
 		switch k := parseKeyword(d.tokens[i]); k.Key {
 		case "CAPTION":
 			meta.Caption = append(meta.Caption, d.parseInline(k.Value))
+		case "NAME", "LABEL":
+			// NAME (and its aliases like LABEL) is an affiliated
+			// keyword; Emacs uses it as the element's anchor and does
+			// not emit it as body text. We record the last one seen
+			// and otherwise skip it so it doesn't break the affiliated
+			// run before a captioned/standalone image.
+			meta.Name = k.Value
 		case "ATTR_HTML":
 			attributes, rest := []string{}, k.Value
 			for {
