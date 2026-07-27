@@ -36,6 +36,13 @@ type HTMLWriter struct {
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
 
+	// HTML5FancyImages, when true, wraps a standalone image (a
+	// paragraph whose only content is an image link) in a <figure>
+	// element even when it has no caption, matching Emacs ox-html
+	// under org-html-html5-fancy. When false (default), a standalone
+	// image without a caption is emitted as <p><img></p>.
+	HTML5FancyImages bool
+
 	strings.Builder
 	document   *Document
 	htmlEscape bool
@@ -508,6 +515,18 @@ func (w *HTMLWriter) writeListItemContent(children []Node) {
 func (w *HTMLWriter) WriteParagraph(p Paragraph) {
 	if len(p.Children) == 0 {
 		return
+	}
+	// Under org-html-html5-fancy, a paragraph that is nothing but a
+	// standalone image is emitted as a bare <figure> (no <p> wrapper,
+	// no caption). Captioned standalone images are handled by
+	// WriteNodeWithMeta instead.
+	if w.HTML5FancyImages {
+		if link, ok := standaloneImageLink(p.Children); ok {
+			w.WriteString("<figure>\n")
+			WriteNodes(w, link)
+			w.WriteString("\n</figure>\n")
+			return
+		}
 	}
 	w.WriteString("<p>")
 	WriteNodes(w, p.Children...)

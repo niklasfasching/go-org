@@ -23,6 +23,33 @@ func isImageOrVideoLink(n Node) bool {
 	return false
 }
 
+// standaloneImageLink returns the sole image/video link of a
+// paragraph if, ignoring whitespace-only text and line-break nodes,
+// its only content is that link (mirroring Emacs Org's
+// org-html-standalone-image-p). Otherwise it returns nil, false.
+func standaloneImageLink(children []Node) (Node, bool) {
+	var link Node
+	for _, c := range children {
+		switch v := c.(type) {
+		case LineBreak:
+			// whitespace between the link and paragraph edges
+		case Text:
+			if strings.TrimSpace(v.Content) != "" {
+				return nil, false
+			}
+		default:
+			if !isImageOrVideoLink(c) || link != nil {
+				return nil, false
+			}
+			link = c
+		}
+	}
+	if link == nil {
+		return nil, false
+	}
+	return link, true
+}
+
 // Parse ranges like this:
 // "3-5" -> [[3, 5]]
 // "3 8-10" -> [[3, 3], [8, 10]]
