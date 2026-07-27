@@ -212,9 +212,13 @@ func stripCommonLeadingWhitespace(lines []string) []string {
 			minIndent = col
 		}
 	}
-	if minIndent <= 0 {
+	if minIndent < 0 {
+		// No non-empty lines.
 		return lines
 	}
+	// Note: even when minIndent == 0 we must still walk every line to
+	// expand leading tabs to spaces (htmlize renders them expanded),
+	// so we do not early-return here.
 	out := make([]string, len(lines))
 	for i, l := range lines {
 		if strings.TrimSpace(l) == "" {
