@@ -550,9 +550,11 @@ func (w *HTMLWriter) WriteHorizontalRule(h HorizontalRule) {
 
 func (w *HTMLWriter) WriteNodeWithMeta(n NodeWithMeta) {
 	out := w.WriteNodesAsString(n.Node)
+	standaloneImage := false
 	if p, ok := n.Node.(Paragraph); ok {
-		if len(p.Children) == 1 && isImageOrVideoLink(p.Children[0]) {
-			out = w.WriteNodesAsString(p.Children[0])
+		if link, ok := standaloneImageLink(p.Children); ok {
+			out = w.WriteNodesAsString(link)
+			standaloneImage = true
 		}
 	}
 	for _, attributes := range n.Meta.HTMLAttributes {
@@ -567,6 +569,11 @@ func (w *HTMLWriter) WriteNodeWithMeta(n NodeWithMeta) {
 			caption += w.WriteNodesAsString(ns...)
 		}
 		out = fmt.Sprintf("<figure>\n%s<figcaption>\n%s\n</figcaption>\n</figure>\n", out, caption)
+	} else if w.HTML5FancyImages && standaloneImage {
+		// A captionless standalone image that still carries
+		// affiliated keywords (e.g. #+ATTR_HTML) is wrapped in a bare
+		// <figure> under org-html-html5-fancy.
+		out = fmt.Sprintf("<figure>\n%s\n</figure>\n", strings.TrimRight(out, "\n"))
 	}
 	w.WriteString(out)
 }
