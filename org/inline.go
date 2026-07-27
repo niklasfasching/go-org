@@ -73,6 +73,14 @@ var timestampRegexp = regexp.MustCompile(`^<(\d{4}-\d{2}-\d{2})( [A-Za-z]+)?( \d
 var footnoteRegexp = regexp.MustCompile(`^\[fn:([\w-]*?)(:(.*?))?\]`)
 var statisticsTokenRegexp = regexp.MustCompile(`^\[(\d+/\d+|\d+%)\]`)
 var latexFragmentRegexp = regexp.MustCompile(`(?s)^\\begin{(\w+)}(.*)\\end{(\w+)}`)
+
+// latexMacroFragmentRegexp matches a LaTeX-macro fragment: a
+// backslash-prefixed command name followed by at least one [..] or
+// {..} argument group, e.g. \eqref{eq:1} or \ref[x]{y}. Mirrors the
+// macro branch of Emacs Org's org-element-latex-fragment-parser. A
+// bare command with no argument group (e.g. \alpha) is left to the
+// entity replacer, matching Emacs which treats those as entities.
+var latexMacroFragmentRegexp = regexp.MustCompile(`^\\[a-zA-Z]+\*?(\[[^][\n{}]*\]|{[^{}\n]*})+`)
 var inlineBlockRegexp = regexp.MustCompile(`src_(\w+)(\[([^\]]*)\])?{([^}]*)}`)
 var inlineExportBlockRegexp = regexp.MustCompile(`@@(\w+):(.*?)@@`)
 var macroRegexp = regexp.MustCompile(`{{{(.*)\((.*)\)}}}`)
@@ -204,8 +212,34 @@ func (d *Document) parseExplicitLineBreakOrLatexFragment(input string, start int
 				return i + len(closingPair), LatexFragment{openingPair, closingPair, d.parseRawInline(content)}
 			}
 		}
+	case isASCIILetter(input[start+1]):
+		// LaTeX-macro fragment, e.g. \eqref{eq:1}. Emacs keeps the
+		// whole command (name + [..]/{..} argument groups) as a raw
+		// latex-fragment so downstream math tooling can resolve it.
+		// A command whose name is a known org entity (e.g. \pi{}) is
+		// left to the entity replacer instead.
+		if m := latexMacroFragmentRegexp.FindString(input[start:]); m != "" {
+			if name := latexMacroName(m); !entityNames[name] {
+				return len(m), LatexFragment{"", "", []Node{Text{Content: m, IsRaw: true}}}
+			}
+		}
 	}
 	return 0, nil
+}
+
+func isASCIILetter(b byte) bool {
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
+}
+
+// latexMacroName returns the command name of a LaTeX-macro fragment
+// match, i.e. the letters after the leading backslash and before any
+// "*" or argument group.
+func latexMacroName(m string) string {
+	i := 1
+	for i < len(m) && isASCIILetter(m[i]) {
+		i++
+	}
+	return m[1:i]
 }
 
 func (d *Document) parseLatexFragment(input string, start int, pairLength int) (int, Node) {

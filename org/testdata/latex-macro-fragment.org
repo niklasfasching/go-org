@@ -1,0 +1,5 @@
+See \eqref{eq_SomeName} and \ref{sec:intro} here.
+
+A command with an optional arg \command[opt]{arg} stays raw.
+
+A bare entity like \alpha and \pi{} become Unicode, not fragments.
