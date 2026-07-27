@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -38,6 +39,7 @@ var keywordRegexp = regexp.MustCompile(`^(\s*)#\+([^:]+):(\s+(.*)|$)`)
 var commentRegexp = regexp.MustCompile(`^(\s*)#\s(.*)`)
 
 var includeFileRegexp = regexp.MustCompile(`(?i)^"([^"]+)"\s+(src|example|export)\s+(\w+)(?:\s+:minlevel\s+\d+)?$`)
+var includeOrgFileRegexp = regexp.MustCompile(`(?i)^"([^"]+\.org)"(?:\s+:minlevel\s+(\d+))?$`)
 var attributeRegexp = regexp.MustCompile(`(?:^|\s+)(:[-\w]+)\s+(.*)$`)
 
 func lexKeywordOrComment(line string) (token, bool) {
@@ -161,6 +163,33 @@ func (d *Document) parseInclude(k Keyword) (int, Node) {
 				return k
 			}
 			return Block{strings.ToUpper(kind), []string{lang}, d.parseRawInline(string(bs)), nil}
+		}
+	} else if m := includeOrgFileRegexp.FindStringSubmatch(k.Value); m != nil {
+		path := m[1]
+		minLevel := 0
+		if m[2] != "" {
+			minLevel, _ = strconv.Atoi(m[2])
+		}
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(filepath.Dir(d.Path), path)
+		}
+		resolve = func() Node {
+			bs, err := d.ReadFile(path)
+			if err != nil {
+				d.Log.Printf("Bad include %#v: %s", k, err)
+				return k
+			}
+			inner := d.Configuration.Parse(bytes.NewReader(bs), path)
+			if inner.Error != nil {
+				d.Log.Printf("Bad include %#v: %s", k, inner.Error)
+				return k
+			}
+			if minLevel > 0 {
+				if lo := lowestHeadlineLevel(inner.Nodes); lo > 0 && minLevel != lo {
+					shiftHeadlineLevels(inner.Nodes, minLevel-lo)
+				}
+			}
+			return IncludedDocument{inner.Nodes}
 		}
 	}
 	return 1, Include{k, resolve}

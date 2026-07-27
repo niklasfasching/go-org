@@ -1,0 +1,3 @@
+Before include.
+#+INCLUDE: "include-recursive-b.org"
+After include.
