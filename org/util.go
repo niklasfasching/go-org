@@ -50,6 +50,17 @@ func standaloneImageLink(children []Node) (Node, bool) {
 	return link, true
 }
 
+// imageBasename returns the final path segment of an image URL,
+// mirroring Emacs Org's file-name-nondirectory used for the alt
+// attribute in org-html--format-image. Any query/fragment is kept as
+// part of the basename (Org treats the whole string as a filename).
+func imageBasename(url string) string {
+	if i := strings.LastIndexByte(url, '/'); i >= 0 {
+		return url[i+1:]
+	}
+	return url
+}
+
 // Parse ranges like this:
 // "3-5" -> [[3, 5]]
 // "3 8-10" -> [[3, 3], [8, 10]]

@@ -143,3 +143,32 @@ func TestHTML5FancyImages(t *testing.T) {
 		}
 	})
 }
+
+// TestImageAltFromBasename verifies that, when ImageAltFromBasename
+// is set, an image link's alt attribute is the file's basename and no
+// title attribute is emitted, matching Emacs ox-html's
+// org-html--format-image. The default keeps the full-URL alt/title.
+func TestImageAltFromBasename(t *testing.T) {
+	const input = "[[file:../media/pic.png]]\n"
+	t.Run("basename alt, no title", func(t *testing.T) {
+		writer := NewHTMLWriter()
+		writer.ImageAltFromBasename = true
+		actual, err := New().Silent().Parse(strings.NewReader(input), "./img.org").Write(writer)
+		if err != nil {
+			t.Fatalf("got error: %s", err)
+		}
+		if !strings.Contains(actual, `alt="pic.png"`) || strings.Contains(actual, "title=") {
+			t.Errorf("expected basename alt and no title, got:\n%s", actual)
+		}
+	})
+	t.Run("default keeps full url", func(t *testing.T) {
+		writer := NewHTMLWriter()
+		actual, err := New().Silent().Parse(strings.NewReader(input), "./img.org").Write(writer)
+		if err != nil {
+			t.Fatalf("got error: %s", err)
+		}
+		if !strings.Contains(actual, `alt="../media/pic.png"`) || !strings.Contains(actual, `title="../media/pic.png"`) {
+			t.Errorf("expected full-url alt and title, got:\n%s", actual)
+		}
+	})
+}

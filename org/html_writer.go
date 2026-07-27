@@ -43,6 +43,13 @@ type HTMLWriter struct {
 	// image without a caption is emitted as <p><img></p>.
 	HTML5FancyImages bool
 
+	// ImageAltFromBasename, when true, makes <img> use the file's
+	// basename (not the full src path) for its alt text and omits the
+	// title attribute entirely, matching Emacs ox-html's
+	// org-html--format-image. When false (default), alt and title
+	// both mirror the full URL.
+	ImageAltFromBasename bool
+
 	strings.Builder
 	document   *Document
 	htmlEscape bool
@@ -422,7 +429,11 @@ func (w *HTMLWriter) WriteRegularLink(l RegularLink) {
 	switch l.Kind() {
 	case "image":
 		if l.Description == nil {
-			w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s" />`, url, url, url))
+			if w.ImageAltFromBasename {
+				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" />`, url, imageBasename(url)))
+			} else {
+				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s" />`, url, url, url))
+			}
 		} else {
 			description := strings.TrimPrefix(String(l.Description...), "file:")
 			w.WriteString(fmt.Sprintf(`<a href="%s"><img src="%s" alt="%s" /></a>`, url, description, description))
