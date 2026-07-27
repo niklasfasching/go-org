@@ -36,11 +36,19 @@ type HTMLWriter struct {
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
 
+	// FigureNumbering, when true, prefixes each captioned figure's
+	// <figcaption> with <span class="figure-number">Figure N: </span>
+	// (N counting captioned figures in document order), matching
+	// Emacs ox-html. When false (default), the caption text is
+	// emitted verbatim.
+	FigureNumbering bool
+
 	strings.Builder
-	document   *Document
-	htmlEscape bool
-	log        *log.Logger
-	footnotes  *footnotes
+	document    *Document
+	htmlEscape  bool
+	log         *log.Logger
+	footnotes   *footnotes
+	figureCount int
 }
 
 type footnotes struct {
@@ -546,6 +554,10 @@ func (w *HTMLWriter) WriteNodeWithMeta(n NodeWithMeta) {
 				caption += " "
 			}
 			caption += w.WriteNodesAsString(ns...)
+		}
+		if w.FigureNumbering {
+			w.figureCount++
+			caption = fmt.Sprintf(`<span class="figure-number">Figure %d: </span>%s`, w.figureCount, caption)
 		}
 		out = fmt.Sprintf("<figure>\n%s<figcaption>\n%s\n</figcaption>\n</figure>\n", out, caption)
 	}
