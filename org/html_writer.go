@@ -186,7 +186,7 @@ func (w *HTMLWriter) WriteBlock(b Block) {
 func (w *HTMLWriter) WriteLatexBlock(b LatexBlock) {
 	// Emit LaTeX-block content verbatim (no HTML escaping). Matches
 	// Emacs Org's ox-html behavior of leaving \begin{...}\end{...}
-	// spans untouched so a downstream MathJax pass can consume them
+	// spans untouched so a downstream math renderer can consume them
 	// as raw TeX. Feeding html.EscapeString'd content (' -> &#39;)
 	// causes TeX errors like "Misplaced &".
 	writeLatexRaw(w, b.Content)
@@ -350,8 +350,9 @@ func (w *HTMLWriter) WriteEmphasis(e Emphasis) {
 
 func (w *HTMLWriter) WriteLatexFragment(l LatexFragment) {
 	// Emacs ox-html normalizes the TeX shorthand delimiters $...$ and
-	// $$...$$ to \(...\) and \[...\] respectively (the forms MathJax
-	// consumes). Mirror that here so downstream math tooling sees the
+	// $$...$$ to \(...\) and \[...\] respectively (the forms a
+	// downstream math renderer consumes). Mirror that here so
+	// downstream math tooling sees the
 	// same delimiters regardless of the source shorthand.
 	open, close := l.OpeningPair, l.ClosingPair
 	switch open {

@@ -7,12 +7,6 @@ import (
 
 var htmlEntityReplacer *strings.Replacer
 
-// entityNames holds every org entity command name (without the
-// leading backslash), e.g. "pi", "angle". It lets the inline parser
-// distinguish an entity like \pi{} (handled by htmlEntityReplacer)
-// from a genuine LaTeX-macro fragment like \eqref{...}.
-var entityNames = map[string]bool{}
-
 func init() {
 	htmlEntities = append(htmlEntities,
 		[]string{"---", "—"},
@@ -459,3 +453,9 @@ var htmlEntities = [][]string{
 	{`\_                   `, `                   `},
 	{`\_                    `, `                    `},
 }
+
+// entityNames holds every org entity command name (without the
+// leading backslash), e.g. "pi", "angle". It lets the inline parser
+// distinguish an entity like \pi{} (handled by htmlEntityReplacer)
+// from a genuine LaTeX-macro fragment like \eqref{...}.
+var entityNames = map[string]bool{}
