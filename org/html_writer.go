@@ -36,19 +36,19 @@ type HTMLWriter struct {
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
 
-	// FigureNumbering, when true, prefixes each captioned figure's
-	// <figcaption> with <span class="figure-number">Figure N: </span>
-	// (N counting captioned figures in document order), matching
-	// Emacs ox-html. When false (default), the caption text is
-	// emitted verbatim.
-	FigureNumbering bool
-
 	strings.Builder
 	document    *Document
 	htmlEscape  bool
 	log         *log.Logger
 	footnotes   *footnotes
 	figureCount int
+
+	// FigureNumbering, when true, prefixes each captioned figure's
+	// <figcaption> with <span class="figure-number">Figure N: </span>
+	// (N counting captioned figures in document order), matching
+	// Emacs ox-html. When false (default), the caption text is
+	// emitted verbatim.
+	FigureNumbering bool
 }
 
 type footnotes struct {
