@@ -17,6 +17,13 @@ import (
 
 // HTMLWriter exports an org document into a html document.
 type HTMLWriter struct {
+	// ListTags maps a list kind ("unordered", "ordered",
+	// "descriptive") to the opening and closing HTML tags used to
+	// render it. When a kind is absent, the package default
+	// (defaultListTags) is used. Emacs ox-html adds class="org-ul",
+	// "org-ol" and "org-dl"; set this to match.
+	ListTags map[string][]string
+
 	ExtendingWriter     Writer
 	HighlightCodeBlock  func(source, lang string, inline bool, params map[string]string) string
 	PrettyRelativeLinks bool
@@ -35,13 +42,6 @@ type HTMLWriter struct {
 	// :html-toplevel-hlevel export property and the associated
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
-
-	// ListTags maps a list kind ("unordered", "ordered",
-	// "descriptive") to the opening and closing HTML tags used to
-	// render it. When a kind is absent, the package default
-	// (defaultListTags) is used. Emacs ox-html adds class="org-ul",
-	// "org-ol" and "org-dl"; set this to match.
-	ListTags map[string][]string
 
 	strings.Builder
 	document   *Document
