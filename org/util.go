@@ -16,6 +16,18 @@ func isSecondBlankLine(d *Document, i int) bool {
 	return false
 }
 
+// svgClassAttr returns ` class="org-svg"` when url names an .svg file
+// (matching Emacs ox-html's org-html--format-image, which tags SVG
+// images with that class), or "" otherwise. The returned string
+// includes a leading space so it can be spliced directly into the
+// <img> tag.
+func svgClassAttr(url string) string {
+	if strings.HasSuffix(strings.ToLower(url), ".svg") {
+		return ` class="org-svg"`
+	}
+	return ""
+}
+
 func isImageOrVideoLink(n Node) bool {
 	if l, ok := n.(RegularLink); ok && l.Kind() == "video" || l.Kind() == "image" {
 		return true

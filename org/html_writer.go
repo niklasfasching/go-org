@@ -431,13 +431,13 @@ func (w *HTMLWriter) WriteRegularLink(l RegularLink) {
 	case "image":
 		if l.Description == nil {
 			if w.ImageAltFromBasename {
-				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" />`, url, imageBasename(url)))
+				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s"%s />`, url, imageBasename(url), svgClassAttr(url)))
 			} else {
-				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s" />`, url, url, url))
+				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s"%s />`, url, url, url, svgClassAttr(url)))
 			}
 		} else {
 			description := strings.TrimPrefix(String(l.Description...), "file:")
-			w.WriteString(fmt.Sprintf(`<a href="%s"><img src="%s" alt="%s" /></a>`, url, description, description))
+			w.WriteString(fmt.Sprintf(`<a href="%s"><img src="%s" alt="%s"%s /></a>`, url, description, description, svgClassAttr(url)))
 		}
 	case "video":
 		if l.Description == nil {
