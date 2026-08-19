@@ -20,6 +20,21 @@ type HTMLWriter struct {
 	ExtendingWriter     Writer
 	HighlightCodeBlock  func(source, lang string, inline bool, params map[string]string) string
 	PrettyRelativeLinks bool
+
+	// HTML5FancyImages, when true, wraps a standalone image (a
+	// paragraph whose only content is an image link) in a <figure>
+	// element even when it has no caption, matching Emacs ox-html
+	// under org-html-html5-fancy. When false (default), a standalone
+	// image without a caption is emitted as <p><img></p>.
+	HTML5FancyImages bool
+
+	// ImageAltFromBasename, when true, makes <img> use the file's
+	// basename (not the full src path) for its alt text and omits the
+	// title attribute entirely, matching Emacs ox-html's
+	// org-html--format-image. When false (default), alt and title
+	// both mirror the full URL.
+	ImageAltFromBasename bool
+
 	// TopLevelHLevel determines what HTML heading to use for a
 	// level-1 Org headline, and by extension further headings.
 	//
@@ -35,20 +50,6 @@ type HTMLWriter struct {
 	// :html-toplevel-hlevel export property and the associated
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
-
-	// HTML5FancyImages, when true, wraps a standalone image (a
-	// paragraph whose only content is an image link) in a <figure>
-	// element even when it has no caption, matching Emacs ox-html
-	// under org-html-html5-fancy. When false (default), a standalone
-	// image without a caption is emitted as <p><img></p>.
-	HTML5FancyImages bool
-
-	// ImageAltFromBasename, when true, makes <img> use the file's
-	// basename (not the full src path) for its alt text and omits the
-	// title attribute entirely, matching Emacs ox-html's
-	// org-html--format-image. When false (default), alt and title
-	// both mirror the full URL.
-	ImageAltFromBasename bool
 
 	strings.Builder
 	document   *Document
