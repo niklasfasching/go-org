@@ -121,7 +121,7 @@ this unindented line is outside of the list item
 - list item 2
   #+BEGIN_SRC
   #+BEGIN_EXAMPLE#+END_SRC
-  #+END_EXAMPLE
+  #+END_{EXAMPLE}
 
   #+BEGIN_QUOTE
   #+BEGIN_EXAMPLE

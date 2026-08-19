@@ -23,7 +23,7 @@
 </li>
 <li><a href="#headline-11">#68: Quote block with inline markup</a>
 </li>
-<li><a href="#headline-12">#72: Support for #+ATTR_HTML</a>
+<li><a href="#headline-12">#72: Support for #+ATTR<sub>HTML</sub></a>
 </li>
 <li><a href="#headline-13">#75: Not parsing nested lists correctly</a>
 </li>
@@ -71,7 +71,7 @@
 </li>
 <li><a href="#headline-30">index out of range in explicit line break parsing</a>
 </li>
-<li><a href="#headline-31">list items don&#39;t end on child headline</a>
+<li><a href="#headline-31">list items don't end on child headline</a>
 <ul>
 <li><a href="#headline-32">followed by a child headline</a>
 </li>
@@ -111,7 +111,7 @@ verse</p>
 </div>
 <div class="custom-block">
 <p>or even a <strong>totally</strong> <em>custom</em> kind of block
-crazy ain&#39;t it?</p>
+crazy ain't it?</p>
 </div>
 </div>
 </div>
@@ -131,8 +131,8 @@ crazy ain&#39;t it?</p>
 </h4>
 <div id="text-headline-5" class="outline-text-4">
 <p>Note that only src/example/export block inclusion is supported for now.
-There&#39;s quite a lot more to include (see the <a href="https://orgmode.org/manual/Include-files.html">org manual for include files</a>) but I
-don&#39;t have a use case for this yet and stuff like namespacing footnotes of included files
+There's quite a lot more to include (see the <a href="https://orgmode.org/manual/Include-files.html">org manual for include files</a>) but I
+don't have a use case for this yet and stuff like namespacing footnotes of included files
 adds quite a bit of complexity.</p>
 <p>
 for now files can be included as:</p>
@@ -283,7 +283,7 @@ jobs:
 <li>mdash —</li>
 <li>ellipsis …</li>
 <li>acute Á and so on</li>
-<li>note that —— is replaced with 2 mdashes and …. becomes ellipsis+. and so on - that&#39;s how org also does it</li>
+<li>note that -–— is replaced with 2 mdashes and …. becomes ellipsis+. and so on - that's how org also does it</li>
 </ul>
 </div>
 </div>
@@ -308,7 +308,7 @@ or <code>that</code> foo.</p>
 <li>this list item
 has
 multiple
-linbreaks - but it&#39;s still just one paragraph (i.e. no line breaks are rendered)</li>
+linbreaks - but it's still just one paragraph (i.e. no line breaks are rendered)</li>
 <li>foobar</li>
 </ul>
 <ol>
@@ -335,7 +335,7 @@ lists</li>
 <div id="outline-container-headline-12" class="outline-4">
 <h4 id="headline-12">
 <span class="todo status-done">DONE</span>
-<a href="https://github.com/chaseadamsio/goorgeous/issues/72">#72</a>: Support for #+ATTR_HTML
+<a href="https://github.com/chaseadamsio/goorgeous/issues/72">#72</a>: Support for #+ATTR<sub>HTML</sub>
 </h4>
 <div id="text-headline-12" class="outline-text-4">
 <img src="https://golang.org/doc/gopher/pkg.png" alt="Go is fine though." title="https://golang.org/doc/gopher/pkg.png" id="gopher-image" width="300" style="border:2px solid black;"/>
@@ -501,9 +501,9 @@ issues (wrongly) filed with hugo
 <a href="https://github.com/gohugoio/hugo/issues/3874">#3874</a> exporting images in org mode
 </h4>
 <div id="text-headline-25" class="outline-text-4">
-<p>Hello, I&#39;m writing hugo blogs using org-mode.</p>
+<p>Hello, I'm writing hugo blogs using org-mode.</p>
 <p>
-When inserting an image link like <img src="/home/amos/Pictures/Screenshots/img-2017-09-11-165647.png" alt="/home/amos/Pictures/Screenshots/img-2017-09-11-165647.png" title="/home/amos/Pictures/Screenshots/img-2017-09-11-165647.png" />, hugo doesn&#39;t export the image.</p>
+When inserting an image link like <img src="/home/amos/Pictures/Screenshots/img-2017-09-11-165647.png" alt="/home/amos/Pictures/Screenshots/img-2017-09-11-165647.png" title="/home/amos/Pictures/Screenshots/img-2017-09-11-165647.png" />, hugo doesn't export the image.</p>
 </div>
 </div>
 <div id="outline-container-headline-26" class="outline-4">
@@ -549,12 +549,13 @@ index out of range in headline priority parsing
 index out of range in explicit line break parsing
 </h4>
 <div id="text-headline-30" class="outline-text-4">
-<p>0\\ </p>
+<p>0<br>
+</p>
 </div>
 </div>
 <div id="outline-container-headline-31" class="outline-4">
 <h4 id="headline-31">
-list items don&#39;t end on child headline
+list items don't end on child headline
 </h4>
 <div id="text-headline-31" class="outline-text-4">
 <ul>
@@ -587,7 +588,7 @@ Footnotes
 <p>a footnote <em>with</em> <strong>markup</strong></p>
 <ul>
 <li>and a <strong>list</strong></li>
-<li>because that&#39;s possible</li>
+<li>because that's possible</li>
 </ul>
 </div>
 </div>

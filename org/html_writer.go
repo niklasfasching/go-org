@@ -35,6 +35,13 @@ type HTMLWriter struct {
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
 
+	// EmphasisTags maps an emphasis marker (e.g. "*" or "/") to the
+	// opening and closing HTML tags used to render it. When nil, the
+	// package default (defaultEmphasisTags) is used. This mirrors
+	// Org's :html-text-markup-alist export property and lets callers
+	// swap, for example, <strong>/<em> for <b>/<i>.
+	EmphasisTags map[string][]string
+
 	strings.Builder
 	document   *Document
 	htmlEscape bool
@@ -48,7 +55,7 @@ type footnotes struct {
 	unused  map[string]*FootnoteDefinition
 }
 
-var emphasisTags = map[string][]string{
+var defaultEmphasisTags = map[string][]string{
 	"/":   {"<em>", "</em>"},
 	"*":   {"<strong>", "</strong>"},
 	"+":   {"<del>", "</del>"},
@@ -353,14 +360,32 @@ func (w *HTMLWriter) WriteText(t Text) {
 	if !w.htmlEscape {
 		w.WriteString(t.Content)
 	} else if w.document.GetOption("e") == "nil" || t.IsRaw {
-		w.WriteString(html.EscapeString(t.Content))
+		w.WriteString(escapePlainText(t.Content))
 	} else {
-		w.WriteString(html.EscapeString(htmlEntityReplacer.Replace(t.Content)))
+		w.WriteString(escapePlainText(replaceSpecialStrings(htmlEntityReplacer.Replace(t.Content), t.AtEnd)))
 	}
 }
 
+// plainTextEscaper mirrors Org's org-html-encode-plain-text, which
+// only protects &, < and > in exported text (see
+// org-html-protect-char-alist in ox-html.el). Unlike Go's
+// html.EscapeString it deliberately leaves " and ' untouched so body
+// text round-trips byte-for-byte with the Emacs exporter. "&" is
+// replaced first so the "&" introduced by "<"/">" escaping is not
+// double-encoded.
+var plainTextEscaper = strings.NewReplacer(
+	"&", "&amp;",
+	"<", "&lt;",
+	">", "&gt;",
+)
+
+func escapePlainText(s string) string { return plainTextEscaper.Replace(s) }
+
 func (w *HTMLWriter) WriteEmphasis(e Emphasis) {
-	tags, ok := emphasisTags[e.Kind]
+	tags, ok := w.EmphasisTags[e.Kind]
+	if !ok {
+		tags, ok = defaultEmphasisTags[e.Kind]
+	}
 	if !ok {
 		panic(fmt.Sprintf("bad emphasis %#v", e))
 	}

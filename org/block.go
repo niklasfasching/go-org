@@ -152,7 +152,7 @@ func (d *Document) parseSrcBlockResult(i int, parentStop stopFn) (int, Node) {
 func (d *Document) parseExample(i int, parentStop stopFn) (int, Node) {
 	example, start := Example{}, i
 	for ; !parentStop(d, i) && d.tokens[i].kind == "example"; i++ {
-		example.Children = append(example.Children, Text{d.tokens[i].content, true})
+		example.Children = append(example.Children, Text{Content: d.tokens[i].content, IsRaw: true})
 	}
 	return i - start, example
 }

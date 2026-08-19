@@ -63,7 +63,7 @@ or ~that~ foo.
 #+BEGIN_QUOTE
 [[https://www.example.com][/this/ *is* _markup_!]]
 #+END_QUOTE
-*** DONE [[https://github.com/chaseadamsio/goorgeous/issues/72][#72]]: Support for #+ATTR_HTML
+*** DONE [[https://github.com/chaseadamsio/goorgeous/issues/72][#72]]: Support for #+ATTR_{HTML}
 #+ATTR_HTML: :alt Go is fine though. :id gopher-image
 #+ATTR_HTML: :width 300 :style border:2px solid black;
 [[https://golang.org/doc/gopher/pkg.png]]
@@ -132,7 +132,8 @@ When inserting an image link like [[/home/amos/Pictures/Screenshots/img-2017-09-
 *** index out of range in headline priority parsing
 **** [#B
 *** index out of range in explicit line break parsing
-0\\ 
+0\\
+
 
 *** list items don't end on child headline
 - a list item
