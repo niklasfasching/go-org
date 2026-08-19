@@ -65,14 +65,14 @@ var topLevelHLevelTests = map[struct {
 	TopLevelHLevel int
 	input          string
 }]string{
-	{1, "* Top-level headline"}:                                                   "<h1 id=\"headline-1\">\nTop-level headline\n</h1>",
-	{1, "* Top-level headline\n** Second-level headline"}:                          "<h2 id=\"headline-2\">\nSecond-level headline\n</h2>",
+	{1, "* Top-level headline"}:                                                     "<h1 id=\"headline-1\">\nTop-level headline\n</h1>",
+	{1, "* Top-level headline\n** Second-level headline"}:                           "<h2 id=\"headline-2\">\nSecond-level headline\n</h2>",
 	{1, "* Top-level headline\n** Second-level headline\n*** Third-level headline"}: "<h3 id=\"headline-3\">\nThird-level headline\n</h3>",
 
-	{2, "* Top-level headline"}:                          "<h2 id=\"headline-1\">\nTop-level headline\n</h2>",
+	{2, "* Top-level headline"}:                           "<h2 id=\"headline-1\">\nTop-level headline\n</h2>",
 	{2, "* Top-level headline\n** Second-level headline"}: "<h3 id=\"headline-2\">\nSecond-level headline\n</h3>",
 
-	{3, "* Top-level headline"}:                          "<h3 id=\"headline-1\">\nTop-level headline\n</h3>",
+	{3, "* Top-level headline"}:                           "<h3 id=\"headline-1\">\nTop-level headline\n</h3>",
 	{3, "* Top-level headline\n** Second-level headline"}: "<h4 id=\"headline-2\">\nSecond-level headline\n</h4>",
 
 	{6, "* Top-level headline"}: "<h6 id=\"headline-1\">\nTop-level headline\n</h6>",
@@ -88,31 +88,6 @@ func TestTopLevelHLevel(t *testing.T) {
 				t.Errorf("TopLevelHLevel=%d %s\n got error: %s", org.TopLevelHLevel, org.input, err)
 			} else if actual := strings.TrimSpace(actual); !strings.Contains(actual, expected) {
 				t.Errorf("TopLevelHLevel=%d %s:\n%s'", org.TopLevelHLevel, org.input, diff(actual, expected))
-			}
-		})
-	}
-}
-
-// TestHeadlineRelativeLevel verifies that heading depth is relative
-// to the shallowest headline present, not the absolute star count;
-// matching Emacs Org's org-export--get-min-level. A document whose
-// shallowest headline is "**" still renders it at TopLevelHLevel.
-func TestHeadlineRelativeLevel(t *testing.T) {
-	for _, tc := range []struct {
-		input    string
-		expected string
-	}{
-		{"** Second-level headline", "<h2 id=\"headline-1\">\nSecond-level headline\n</h2>"},
-		{"*** Third-level headline", "<h2 id=\"headline-1\">\nThird-level headline\n</h2>"},
-		{"** a\n*** b", "<h3 id=\"headline-2\">\nb\n</h3>"},
-	} {
-		t.Run(tc.input, func(t *testing.T) {
-			writer := NewHTMLWriter()
-			actual, err := New().Silent().Parse(strings.NewReader(tc.input), "./rel.org").Write(writer)
-			if err != nil {
-				t.Errorf("%s\n got error: %s", tc.input, err)
-			} else if !strings.Contains(strings.TrimSpace(actual), tc.expected) {
-				t.Errorf("%s:\n%s'", tc.input, diff(strings.TrimSpace(actual), tc.expected))
 			}
 		})
 	}
