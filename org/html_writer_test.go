@@ -1,9 +1,13 @@
 package org
 
 import (
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
+
+var headlineIDRegexp = regexp.MustCompile(`id="headline-[0-9]+"`)
 
 type ExtendedHTMLWriter struct {
 	*HTMLWriter
@@ -17,6 +21,29 @@ func (w *ExtendedHTMLWriter) WriteText(t Text) {
 
 func TestHTMLWriter(t *testing.T) {
 	testWriter(t, func() Writer { return NewHTMLWriter() }, ".html")
+}
+
+// TestHTMLWriterUniqueHeadlineIDs guards against duplicate headline ids
+// in the rendered HTML. Included .org documents used to restart their
+// headline numbering at headline-1 and collide with ids of the
+// including document.
+func TestHTMLWriterUniqueHeadlineIDs(t *testing.T) {
+	for _, path := range orgTestFiles() {
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			reader := strings.NewReader(fileString(t, path))
+			actual, err := New().Silent().Parse(reader, path).Write(NewHTMLWriter())
+			if err != nil {
+				t.Fatalf("%s\n got error: %s", path, err)
+			}
+			seen := map[string]bool{}
+			for _, id := range headlineIDRegexp.FindAllString(actual, -1) {
+				if seen[id] {
+					t.Fatalf("%s: duplicate headline id %s", path, id)
+				}
+				seen[id] = true
+			}
+		})
+	}
 }
 
 func TestExtendedHTMLWriter(t *testing.T) {

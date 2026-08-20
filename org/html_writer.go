@@ -35,6 +35,13 @@ type HTMLWriter struct {
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
 
+	// headlines is the running headline counter for the current write.
+	// Initialize Before(d) with the outer document's own headline count
+	// (d.Outline.count); included .org documents then continue the
+	// numbering instead of restarting at headline-1 and colliding with
+	// the including document's ids.
+	headlines int
+
 	// EmphasisTags maps an emphasis marker (e.g. "*" or "/") to the
 	// opening and closing HTML tags used to render it. When nil, the
 	// package default (defaultEmphasisTags) is used. This mirrors
@@ -120,6 +127,7 @@ func (w *HTMLWriter) WriterWithExtensions() Writer {
 func (w *HTMLWriter) Before(d *Document) {
 	w.document = d
 	w.log = d.Log
+	w.headlines = d.Outline.count
 	if title := d.Get("TITLE"); title != "" && w.document.GetOption("title") != "nil" {
 		titleDocument := d.Parse(strings.NewReader(title), d.Path)
 		if titleDocument.Error == nil {
@@ -226,7 +234,30 @@ func (w *HTMLWriter) WriteKeyword(k Keyword) {
 }
 
 func (w *HTMLWriter) WriteInclude(i Include) {
-	WriteNodes(w, i.Resolve())
+	n := i.Resolve()
+	if id, ok := n.(IncludedDocument); ok {
+		n = IncludedDocument{w.numberIncludedHeadlines(id.Nodes)}
+	}
+	WriteNodes(w, n)
+}
+
+// numberIncludedHeadlines assigns unique headline indices to the
+// headlines of an included .org document, counting on from the outer
+// document's own headline count. Without this, an included document
+// restarts numbering at headline-1 and its ids collide with the
+// including document's ids.
+func (w *HTMLWriter) numberIncludedHeadlines(nodes []Node) []Node {
+	for i, n := range nodes {
+		if h, ok := n.(Headline); ok {
+			if !h.IsExcluded(w.document) {
+				w.headlines++
+				h.Index = w.headlines
+			}
+			h.Children = w.numberIncludedHeadlines(h.Children)
+			nodes[i] = h
+		}
+	}
+	return nodes
 }
 
 func (w *HTMLWriter) WriteFootnoteDefinition(f FootnoteDefinition) {
