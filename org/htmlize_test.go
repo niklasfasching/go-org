@@ -31,17 +31,22 @@ func TestHighlightCodeBlockHTMLize(t *testing.T) {
 	}
 }
 
-// TestHighlightCodeBlockHTMLizeUnknownLang: a block with no lexer match
-// still renders (fallback lexer), never panics, and stays wrapped.
-func TestHighlightCodeBlockHTMLizeNoLang(t *testing.T) {
-	src := "#+BEGIN_EXAMPLE\nplain\n#+END_EXAMPLE\n"
+// TestHighlightCodeBlockHTMLizeUnknownLang: a block whose language has
+// no lexer match still renders (fallback lexer), never panics, and stays
+// wrapped. Uses #+BEGIN_SRC so the block actually routes through
+// HighlightCodeBlock; the old #+BEGIN_EXAMPLE shape never did.
+func TestHighlightCodeBlockHTMLizeUnknownLang(t *testing.T) {
+	src := "#+BEGIN_SRC notalang\nplain\n#+END_SRC\n"
 	w := NewHTMLWriter()
 	w.HighlightCodeBlock = HighlightCodeBlockHTMLize
 	got, err := New().Silent().Parse(strings.NewReader(src), "t.org").Write(w)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(got, "plain") {
-		t.Errorf("example block content lost: %q", got)
+	if !strings.Contains(got, `<div class="src src-notalang">`) {
+		t.Errorf("src wrapper missing: %q", got)
+	}
+	if !strings.Contains(got, "<pre>") || !strings.Contains(got, "plain") {
+		t.Errorf("code content lost: %q", got)
 	}
 }
