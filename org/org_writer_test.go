@@ -51,6 +51,28 @@ func TestOrgWriterEndMarkerOwnLine(t *testing.T) {
 	}
 }
 
+// TestOrgWriterFixedPoint guards against parse -> write -> parse -> write
+// drift: rendering a document twice must be a fixed point, so the writer
+// output is stable across report generation cycles.
+func TestOrgWriterFixedPoint(t *testing.T) {
+	for _, path := range orgTestFiles() {
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			src := fileString(t, path)
+			w1, err := New().Silent().Parse(strings.NewReader(src), path).Write(NewOrgWriter())
+			if err != nil {
+				t.Fatalf("%s\n got error: %s", path, err)
+			}
+			w2, err := New().Silent().Parse(strings.NewReader(w1), path).Write(NewOrgWriter())
+			if err != nil {
+				t.Fatalf("%s (2nd parse)\n got error: %s", path, err)
+			}
+			if w2 != w1 {
+				t.Fatalf("%s: not a fixed point:\n%s", path, diff(w2, w1))
+			}
+		})
+	}
+}
+
 func TestExtendedOrgWriter(t *testing.T) {
 	p := Paragraph{Children: []Node{Text{Content: "text"}, Text{Content: "more text"}}}
 	orgWriter := NewOrgWriter()

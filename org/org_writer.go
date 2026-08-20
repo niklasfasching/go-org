@@ -169,6 +169,14 @@ func (w *OrgWriter) WriteFootnoteDefinition(f FootnoteDefinition) {
 
 func (w *OrgWriter) WriteParagraph(p Paragraph) {
 	content := w.WriteNodesAsString(p.Children...)
+	if len(p.Children) > 0 {
+		if _, ok := p.Children[len(p.Children)-1].(ExplicitLineBreak); ok {
+			// A paragraph-final explicit line break ends the content line
+			// itself (WriteExplicitLineBreak emits "\n"), so do not add a
+			// second one here; otherwise each write adds a blank line.
+			content = strings.TrimSuffix(content, "\n"+w.indent)
+		}
+	}
 	if len(content) > 0 && content[0] != '\n' {
 		w.WriteString(w.indent)
 	}
