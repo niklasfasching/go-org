@@ -9,7 +9,8 @@ function hello {
     echo Hello World!
 }
 
-hello#+END_SRC
+hello
+#+END_SRC
 
 #+BEGIN_SRC
 
@@ -20,30 +21,35 @@ and a line started
 #+END_SRC
 
 #+BEGIN_SRC
-a source block without a language#+END_SRC
+a source block without a language
+#+END_SRC
 
 
 #+BEGIN_SRC bash
-echo a source block with results#+END_SRC
+echo a source block with results
+#+END_SRC
 
 #+RESULTS:
 : a source block with results
 
 #+BEGIN_SRC bash :exports none
-echo a source block with results that is not exported#+END_SRC
+echo a source block with results that is not exported
+#+END_SRC
 
 #+RESULTS:
 : a source block with results that is not exported
 
 #+BEGIN_SRC bash :exports results
-echo a source block that only exports results#+END_SRC
+echo a source block that only exports results
+#+END_SRC
 
 #+RESULTS:
 : a source block that only exports results
 
 #+BEGIN_SRC bash :cmdline -foo -bar :exports results
 # the code block is not rendered
-echo but the result block is#+END_SRC
+echo but the result block is
+#+END_SRC
 
 #+RESULTS:
 : but the result block is
@@ -61,7 +67,8 @@ src, example & export blocks treat their content as raw text
 /inline/ *markup* is ignored
       and whitespace is honored and not removed
 
-content of example blocks is still html escaped - see <script>alert("escaped")</script>#+END_EXAMPLE
+content of example blocks is still html escaped - see <script>alert("escaped")</script>
+#+END_EXAMPLE
 
 : examples like this
 : are also supported
@@ -98,21 +105,25 @@ blocks like the quote block parse their content and can contain
   echo src (with language org) and example blocks support escaping using commata
   ,#+END_SRC
 
-,,* I am not a real headline - commata escape characters aren't renderered#+END_EXAMPLE
+,,* I am not a real headline - commata escape characters aren't renderered
+#+END_EXAMPLE
 
 #+BEGIN_EXPORT html
 <script>
 console.log("Hello World!")
-</script>#+END_EXPORT
+</script>
+#+END_EXPORT
 
 #+BEGIN_EXPORT something-other-than-html
-I won't be rendered as html#+END_EXPORT
+I won't be rendered as html
+#+END_EXPORT
 
 
 - list item 1
   blocks can contain unindented lines that would normally end a list item
   #+BEGIN_EXAMPLE
-  this line is not indented - if it was outside of a block the list item would end#+END_EXAMPLE
+  this line is not indented - if it was outside of a block the list item would end
+#+END_EXAMPLE
   #+BEGIN_QUOTE
   this line is not indented - if it was outside of a block the list item would end
   #+END_QUOTE
@@ -120,12 +131,14 @@ I won't be rendered as html#+END_EXPORT
 this unindented line is outside of the list item
 - list item 2
   #+BEGIN_SRC
-  #+BEGIN_EXAMPLE#+END_SRC
+  #+BEGIN_EXAMPLE
+#+END_SRC
   #+END_{EXAMPLE}
 
   #+BEGIN_QUOTE
   #+BEGIN_EXAMPLE
-  ,#+END_QUOTE#+END_EXAMPLE
+  ,#+END_QUOTE
+#+END_EXAMPLE
   #+END_QUOTE
 
 - verse blocks
@@ -137,19 +150,22 @@ this unindented line is outside of the list item
     Snow covers Emacs<br />
     <br />
     &nbsp;&nbsp;&nbsp;---AlexSchroeder<br />
-    </p>#+END_EXPORT
+    </p>
+#+END_EXPORT
   - go-org rendering
     #+BEGIN_SRC html
     <style>
     .verse-block p { white-space: pre; }
     .verse-block p + p { margin: 0; }
-    </style>#+END_SRC
+    </style>
+#+END_SRC
 
     #+BEGIN_EXPORT html
     <style>
     .verse-block p { white-space: pre; }
     .verse-block p + p { margin: 0; }
-    </style>#+END_EXPORT
+    </style>
+#+END_EXPORT
 
     #+BEGIN_VERSE
     Great clouds overhead
@@ -160,4 +176,5 @@ this unindented line is outside of the list item
     #+END_VERSE
 
 #+BEGIN_SRC raku :results output :noweb strip-export :exports both
-<<defn>>describe <a b c>;#+END_SRC
+<<defn>>describe <a b c>;
+#+END_SRC

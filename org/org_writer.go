@@ -98,6 +98,9 @@ func (w *OrgWriter) WriteBlock(b Block) {
 		content = exampleBlockUnescapeRegexp.ReplaceAllString(content, "$1$2,$3")
 	}
 	w.WriteString(content)
+	if content != "" && !strings.HasSuffix(content, "\n") {
+		w.WriteString("\n")
+	}
 	if !isRawTextBlock(b.Name) {
 		w.WriteString(w.indent)
 	}

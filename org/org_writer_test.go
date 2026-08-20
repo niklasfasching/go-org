@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"io/ioutil"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/pmezard/go-difflib/difflib"
 )
+
+var endMarkerOnOwnLine = regexp.MustCompile(`(?m)^[ \t]*,?#\+END_`)
 
 type ExtendedOrgWriter struct {
 	*OrgWriter
@@ -22,6 +25,30 @@ func (w *ExtendedOrgWriter) WriteText(t Text) {
 
 func TestOrgWriter(t *testing.T) {
 	testWriter(t, func() Writer { return NewOrgWriter() }, ".pretty_org")
+}
+
+// TestOrgWriterEndMarkerOwnLine guards against the writer gluing block
+// content to the closing #+END_ marker: a Parse -> Write round trip must
+// never emit a #+END_ token that is not the first (optionally
+// whitespace- or comma-escaped) token on its line.
+func TestOrgWriterEndMarkerOwnLine(t *testing.T) {
+	for _, path := range orgTestFiles() {
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			reader := strings.NewReader(fileString(t, path))
+			actual, err := New().Silent().Parse(reader, path).Write(NewOrgWriter())
+			if err != nil {
+				t.Fatalf("%s\n got error: %s", path, err)
+			}
+			leftover := endMarkerOnOwnLine.ReplaceAllString(actual, "")
+			if i := strings.Index(leftover, "#+END_"); i != -1 {
+				start := i - 30
+				if start < 0 {
+					start = 0
+				}
+				t.Fatalf("%s: end marker glued to content: ...%q...", path, leftover[start:i+15])
+			}
+		})
+	}
 }
 
 func TestExtendedOrgWriter(t *testing.T) {
