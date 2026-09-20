@@ -329,6 +329,12 @@ func (d *Document) parseRegularLink(input string, start int) (int, Node) {
 	if len(linkParts) == 2 {
 		protocol = linkParts[0]
 	}
+	if d.isReferenceProtocol(protocol) {
+		// A reference link's description is its block body, which is
+		// not known while parsing; keep the raw link so the post-parse
+		// resolver can attach it and only then run ResolveLink.
+		return consumed, RegularLink{protocol, description, link, false}
+	}
 	return consumed, d.ResolveLink(protocol, description, link)
 }
 

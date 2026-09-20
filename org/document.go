@@ -27,6 +27,7 @@ type Configuration struct {
 	MaxEmphasisNewLines int                                   // Maximum number of newlines inside an emphasis. See org-emphasis-regexp-components newline.
 	AutoLink            bool                                  // Try to convert text passages that look like hyperlinks into hyperlinks.
 	DefaultSettings     map[string]string                     // Default values for settings that are overriden by setting the same key in BufferSettings.
+	ReferenceBlocks     map[string]string                     // ReferenceBlocks maps a special-block name to the link protocol it defines: a "#+begin_NAME ID" block then supplies the description of "[[PROTOCOL:ID]]" and is removed (nil keeps stock rendering).
 	Log                 *log.Logger                           // Log is used to print warnings during parsing.
 	ReadFile            func(filename string) ([]byte, error) // ReadFile is used to read e.g. #+INCLUDE files.
 	ResolveLink         func(protocol string, description []Node, link string) Node
@@ -148,6 +149,7 @@ func (c *Configuration) Parse(input io.Reader, path string) (d *Document) {
 	}
 	d.tokenize(input)
 	_, nodes := d.parseMany(0, func(d *Document, i int) bool { return i >= len(d.tokens) })
+	nodes = d.resolveReferenceBlocks(nodes)
 	d.Nodes = nodes
 	return d
 }
