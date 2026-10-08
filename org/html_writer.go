@@ -137,6 +137,14 @@ func (w *HTMLWriter) Before(d *Document) {
 	}
 }
 
+// SetDocument binds the writer to an already-parsed document without
+// writing anything, so separately rendered fragments (e.g. link hook
+// descriptions) reuse its tables, like the link abbreviations in
+// Links. Document.Write reseats the binding through Before.
+func (w *HTMLWriter) SetDocument(d *Document) {
+	w.document = d
+}
+
 func (w *HTMLWriter) After(d *Document) {
 	w.WriteFootnotes(d)
 }

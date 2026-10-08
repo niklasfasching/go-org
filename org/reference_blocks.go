@@ -155,9 +155,13 @@ func (r *referenceResolver) attach(nodes []Node) {
 			n.Description = desc
 			r.matched[key] = true
 			// The parser deferred ResolveLink for reference protocols;
-			// run it now that the body is attached, so a render hook
-			// (e.g. one emitting a margin-note panel) sees the body.
-			if r.d.ResolveLink != nil {
+			// run the reference hook now that the body is attached, so a
+			// render hook (e.g. one emitting a margin-note panel) sees
+			// the body. It receives the parsed document, whose tables
+			// are complete; nil falls back to ResolveLink.
+			if r.d.ResolveReferenceLink != nil {
+				nodes[i] = r.d.ResolveReferenceLink(r.d, n.Protocol, desc, n.URL)
+			} else if r.d.ResolveLink != nil {
 				nodes[i] = r.d.ResolveLink(n.Protocol, desc, n.URL)
 			} else {
 				nodes[i] = n

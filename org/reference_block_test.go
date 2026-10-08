@@ -82,3 +82,41 @@ func TestReferenceBlockNilKeepsStockRendering(t *testing.T) {
 		t.Fatalf("nil ReferenceBlocks must keep stock rendering:\n%s", out)
 	}
 }
+
+func TestReferenceBlockHookReceivesDocument(t *testing.T) {
+	cfg := refConfig()
+	var got *Document
+	cfg.ResolveReferenceLink = func(d *Document, protocol string, description []Node, link string) Node {
+		got = d
+		return RegularLink{protocol, description, link, false}
+	}
+	d := cfg.Parse(strings.NewReader(
+		"#+LINK: linux https://example.com/%s\n\nA [[bar:x]] B\n\n#+begin_foo x\nBody\n#+end_foo\n"),
+		"test.org")
+	if d.Error != nil {
+		t.Fatalf("parse error: %v", d.Error)
+	}
+	if got == nil {
+		t.Fatalf("ResolveReferenceLink did not receive the parsed document")
+	}
+	if got.Links["linux"] != "https://example.com/%s" {
+		t.Fatalf("ResolveReferenceLink saw an incomplete Links table: %v", got.Links)
+	}
+}
+
+func TestReferenceBlockHookFallsBackToResolveLink(t *testing.T) {
+	cfg := refConfig()
+	var saw string
+	cfg.ResolveLink = func(protocol string, description []Node, link string) Node {
+		saw = protocol
+		return RegularLink{protocol, description, link, false}
+	}
+	d := cfg.Parse(strings.NewReader(
+		"A [[bar:x]] B\n\n#+begin_foo x\nBody\n#+end_foo\n"), "test.org")
+	if d.Error != nil {
+		t.Fatalf("parse error: %v", d.Error)
+	}
+	if saw != "bar" {
+		t.Fatalf("unset ResolveReferenceLink did not fall back to ResolveLink (saw %q)", saw)
+	}
+}

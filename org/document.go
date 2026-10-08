@@ -31,6 +31,12 @@ type Configuration struct {
 	Log                 *log.Logger                           // Log is used to print warnings during parsing.
 	ReadFile            func(filename string) ([]byte, error) // ReadFile is used to read e.g. #+INCLUDE files.
 	ResolveLink         func(protocol string, description []Node, link string) Node
+	// ResolveReferenceLink resolves a reference-protocol link once its
+	// block body is attached. It receives the parsed document, whose
+	// tables are complete, so separately rendered fragments can reuse
+	// them (e.g. the link abbreviations in Links). Nil falls back to
+	// ResolveLink.
+	ResolveReferenceLink func(d *Document, protocol string, description []Node, link string) Node
 	// ResolveCite is called for every parsed [cite:...] / [citet:...]
 	// citation. Return a Node to substitute for the citation (e.g. an
 	// anchor tag pointing at a bibliography entry) or nil to fall back
