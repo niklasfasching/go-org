@@ -1,0 +1,5 @@
+#+TITLE: Standalone images
+
+=HTMLWriter.HTML5FancyImages= wraps a standalone image in a =<figure>=.
+SVG images carry =class="org-svg"=. =HTMLWriter.ImageAltFromBasename=
+uses the image basename for =alt= and omits =title=.
