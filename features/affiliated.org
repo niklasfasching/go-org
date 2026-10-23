@@ -1,0 +1,12 @@
+#+TITLE: Named figures
+
+=#+NAME:= and =#+LABEL:= are affiliated keywords. A named captioned
+figure uses that name as its =id=; =[[name]]= links to it and renders the
+ordinal, while =[[name][text]]= renders the text.
+
+#+begin_src org
+#+NAME: fig:race
+#+CAPTION: The race
+[[file:race.png]]
+See Figure [[fig:race]].
+#+end_src
