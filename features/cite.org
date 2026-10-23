@@ -1,0 +1,6 @@
+#+TITLE: Citations
+
+=[cite:...]= and =[citet:...]= parse with affixes and default/text
+styles. =Configuration.ResolveCite= renders each citation; a resolver
+may return =RawHTML= for pre-formatted output. =#+print_bibliography:=
+is supported.
