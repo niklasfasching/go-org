@@ -1,0 +1,3 @@
+#+TITLE: Table header scope
+
+Header-row table cells carry =scope="col"=.
