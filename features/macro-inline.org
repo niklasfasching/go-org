@@ -1,0 +1,4 @@
+#+TITLE: Inline macro bodies
+
+A single-paragraph macro body splices inline; multi-node bodies keep
+their block shape.
