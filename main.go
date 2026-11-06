@@ -26,6 +26,8 @@ Commands:
   - blorg init
   - blorg build
   - blorg serve
+- includes FILE...
+  Print resolved #+INCLUDE files as SOURCE<TAB>INCLUDE lines
 `
 
 func main() {
@@ -38,6 +40,8 @@ func main() {
 		render(args)
 	case "blorg":
 		runBlorg(args)
+	case "includes":
+		includes(args)
 	case "version":
 		printVersion()
 	default:
@@ -78,6 +82,31 @@ func runBlorg(args []string) {
 		log.Fatal(config.Serve())
 	default:
 		log.Fatal(usage)
+	}
+}
+
+func includes(args []string) {
+	if len(args) == 0 {
+		log.Fatal(usage)
+	}
+	for _, path := range args {
+		f, err := os.Open(path)
+		if err != nil {
+			log.Fatal(err)
+		}
+		d := org.New().Parse(f, path)
+		if d.Error != nil {
+			f.Close()
+			log.Fatal(d.Error)
+		}
+		files, err := d.IncludedFiles()
+		f.Close()
+		if err != nil {
+			log.Fatal(err)
+		}
+		for _, file := range files {
+			fmt.Printf("%s\t%s\n", path, file)
+		}
 	}
 }
 
