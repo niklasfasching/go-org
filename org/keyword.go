@@ -32,6 +32,7 @@ type Metadata struct {
 
 type Include struct {
 	Keyword
+	Path    string
 	Resolve func() Node
 }
 
@@ -156,6 +157,7 @@ func (d *Document) parseInclude(k Keyword) (int, Node) {
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(filepath.Dir(d.Path), path)
 		}
+		include := Include{Keyword: k, Path: path}
 		resolve = func() Node {
 			bs, err := d.ReadFile(path)
 			if err != nil {
@@ -164,6 +166,8 @@ func (d *Document) parseInclude(k Keyword) (int, Node) {
 			}
 			return Block{strings.ToUpper(kind), []string{lang}, d.parseRawInline(string(bs)), nil}
 		}
+		include.Resolve = resolve
+		return 1, include
 	} else if m := includeOrgFileRegexp.FindStringSubmatch(k.Value); m != nil {
 		path := m[1]
 		minLevel := 0
@@ -173,6 +177,7 @@ func (d *Document) parseInclude(k Keyword) (int, Node) {
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(filepath.Dir(d.Path), path)
 		}
+		include := Include{Keyword: k, Path: path}
 		resolve = func() Node {
 			bs, err := d.ReadFile(path)
 			if err != nil {
@@ -191,8 +196,10 @@ func (d *Document) parseInclude(k Keyword) (int, Node) {
 			}
 			return IncludedDocument{inner.Nodes}
 		}
+		include.Resolve = resolve
+		return 1, include
 	}
-	return 1, Include{k, resolve}
+	return 1, Include{Keyword: k, Resolve: resolve}
 }
 
 func (d *Document) loadSetupFile(k Keyword) (int, Node) {
