@@ -35,7 +35,13 @@ type Include struct {
 }
 
 var keywordRegexp = regexp.MustCompile(`^(\s*)#\+([^:]+):(\s+(.*)|$)`)
-var commentRegexp = regexp.MustCompile(`^(\s*)#\s(.*)`)
+
+// commentRegexp matches Org comment lines. Emacs Org accepts both
+// "# text" (space+content) and a bare "#" on its own line as comments;
+// the latter emits no output. Prior regex `^(\s*)#\s(.*)` rejected the
+// bare form, causing "#" to leak into surrounding paragraphs as literal
+// text (bare hash is a valid Org comment line).
+var commentRegexp = regexp.MustCompile(`^(\s*)#(\s(.*))?$`)
 
 var includeFileRegexp = regexp.MustCompile(`(?i)^"([^"]+)" (src|example|export) (\w+)$`)
 var attributeRegexp = regexp.MustCompile(`(?:^|\s+)(:[-\w]+)\s+(.*)$`)
@@ -44,7 +50,8 @@ func lexKeywordOrComment(line string) (token, bool) {
 	if m := keywordRegexp.FindStringSubmatch(line); m != nil {
 		return token{"keyword", len(m[1]), m[2], m}, true
 	} else if m := commentRegexp.FindStringSubmatch(line); m != nil {
-		return token{"comment", len(m[1]), m[2], m}, true
+		// m[3] is the comment text after "# ", or "" for a bare "#".
+		return token{"comment", len(m[1]), m[3], m}, true
 	}
 	return nilToken, false
 }

@@ -1,0 +1,3 @@
+#+TITLE: Bare comments
+
+A bare =#= line is an empty comment and is ignored by HTML export.

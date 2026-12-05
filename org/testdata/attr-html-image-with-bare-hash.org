@@ -1,0 +1,5 @@
+#+ATTR_HTML: :class pic-figure
+[[file:pic.png]]
+#
+Some text with a link: [[file:page/][Page]]
+#+HTML: <div class="clearfix"></div>
