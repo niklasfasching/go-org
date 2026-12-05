@@ -590,10 +590,18 @@ func (w *HTMLWriter) WriteTable(t Table) {
 func (w *HTMLWriter) writeTableColumns(columns []Column, tag string) {
 	w.WriteString("<tr>\n")
 	for _, column := range columns {
-		if column.Align == "" {
-			w.WriteString(fmt.Sprintf("<%s>", tag))
+		// th cells carry scope="col" (Emacs ox-html parity): a th
+		// without an explicit scope is treated as a column header for
+		// the row's table column by default in the ARIA table model,
+		// but Emacs emits it explicitly.
+		if column.Align == "" && tag == "th" {
+			w.WriteString(`<th scope="col">`)
+		} else if column.Align == "" {
+			w.WriteString("<td>")
+		} else if tag == "th" {
+			w.WriteString(fmt.Sprintf(`<th class="align-%s" scope="col">`, column.Align))
 		} else {
-			w.WriteString(fmt.Sprintf(`<%s class="align-%s">`, tag, column.Align))
+			w.WriteString(fmt.Sprintf(`<td class="align-%s">`, column.Align))
 		}
 		WriteNodes(w, column.Children...)
 		w.WriteString(fmt.Sprintf("</%s>\n", tag))
