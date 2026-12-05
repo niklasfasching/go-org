@@ -1,0 +1,4 @@
+#+TITLE: HTMLize highlighting
+
+Set =HTMLWriter.HighlightCodeBlock = org.HighlightCodeBlockHTMLize= to
+emit Emacs htmlize face classes instead of Chroma's short class names.
