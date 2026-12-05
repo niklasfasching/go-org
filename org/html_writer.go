@@ -445,7 +445,19 @@ func (w *HTMLWriter) WriteMacro(m Macro) {
 		if macroDocument.Error != nil {
 			w.log.Printf("bad macro: %s -> %s: %v", m.Name, macro, macroDocument.Error)
 		}
-		WriteNodes(w, macroDocument.Nodes...)
+		nodes := macroDocument.Nodes
+		if len(nodes) == 1 {
+			if p, ok := nodes[0].(Paragraph); ok {
+				// A single-paragraph body splices its children
+				// into the surrounding flow (matching ox-html);
+				// writing the paragraph node would wrap them in
+				// their own <p> element mid-flow (even nesting
+				// <p> inside <p>).
+				WriteNodes(w, p.Children...)
+				return
+			}
+		}
+		WriteNodes(w, nodes...)
 	}
 }
 
