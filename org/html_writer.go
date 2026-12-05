@@ -184,7 +184,12 @@ func (w *HTMLWriter) WriteBlock(b Block) {
 }
 
 func (w *HTMLWriter) WriteLatexBlock(b LatexBlock) {
-	WriteNodes(w, b.Content...)
+	// Emit LaTeX-block content verbatim (no HTML escaping). Matches
+	// Emacs Org's ox-html behavior of leaving \begin{...}\end{...}
+	// spans untouched so a downstream math renderer can consume them
+	// as raw TeX. Feeding html.EscapeString'd content (' -> &#39;)
+	// causes TeX errors like "Misplaced &".
+	writeLatexRaw(w, b.Content)
 	w.WriteString("\n")
 }
 
@@ -344,9 +349,40 @@ func (w *HTMLWriter) WriteEmphasis(e Emphasis) {
 }
 
 func (w *HTMLWriter) WriteLatexFragment(l LatexFragment) {
-	w.WriteString(l.OpeningPair)
-	WriteNodes(w, l.Content...)
-	w.WriteString(l.ClosingPair)
+	// Emacs ox-html normalizes the TeX shorthand delimiters $...$ and
+	// $$...$$ to \(...\) and \[...\] respectively (the forms a
+	// downstream math renderer consumes). Mirror that here so
+	// downstream math tooling sees the
+	// same delimiters regardless of the source shorthand.
+	open, close := l.OpeningPair, l.ClosingPair
+	switch open {
+	case "$$":
+		open, close = `\[`, `\]`
+	case "$":
+		open, close = `\(`, `\)`
+	}
+	w.WriteString(open)
+	// See WriteLatexBlock: LaTeX content must not be HTML-escaped.
+	writeLatexRaw(w, l.Content)
+	w.WriteString(close)
+}
+
+// writeLatexRaw walks the children of a LatexFragment/LatexBlock
+// (which parseRawInline emits as Text{IsRaw:true} + LineBreak nodes)
+// and writes their Content byte-for-byte. Bypasses WriteText's
+// html.EscapeString so apostrophes / < / > / & in TeX source
+// round-trip unchanged.
+func writeLatexRaw(w *HTMLWriter, nodes []Node) {
+	for _, n := range nodes {
+		switch v := n.(type) {
+		case Text:
+			w.WriteString(v.Content)
+		case LineBreak:
+			for i := 0; i < v.Count; i++ {
+				w.WriteString("\n")
+			}
+		}
+	}
 }
 
 func (w *HTMLWriter) WriteStatisticToken(s StatisticToken) {

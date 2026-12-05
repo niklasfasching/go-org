@@ -21,6 +21,9 @@ func init() {
 	for _, kv := range htmlEntities {
 		// replace both \<entity> and \<entity>{}
 		xs = append(xs, kv[0]+"{}", kv[1], kv[0], kv[1])
+		if name := strings.TrimPrefix(kv[0], `\`); name != kv[0] {
+			entityNames[name] = true
+		}
 	}
 	htmlEntityReplacer = strings.NewReplacer(xs...)
 }
@@ -450,3 +453,9 @@ var htmlEntities = [][]string{
 	{`\_                   `, `                   `},
 	{`\_                    `, `                    `},
 }
+
+// entityNames holds every org entity command name (without the
+// leading backslash), e.g. "pi", "angle". It lets the inline parser
+// distinguish an entity like \pi{} (handled by htmlEntityReplacer)
+// from a genuine LaTeX-macro fragment like \eqref{...}.
+var entityNames = map[string]bool{}

@@ -1,0 +1,5 @@
+#+TITLE: LaTeX output
+
+LaTeX fragments and environments are emitted raw, with no HTML escaping
+or extra wrappers. Dollar delimiters =$...$= and =$$...$$= normalize to
+=\(...\)= and =\[...\]=.

@@ -1,0 +1,7 @@
+Inline $x$ and $\pi$ normalize to \(...\).
+
+Block $$a + b$$ normalizes to \[...\].
+
+Already-normalized \(y\) and \[z\] are left as-is.
+
+A lone price like $5 does not open a fragment.
