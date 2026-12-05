@@ -1,0 +1,10 @@
+#+TITLE: Reference blocks
+
+=Configuration.ReferenceBlocks= maps a special-block name to a link
+protocol. The block's paragraph body is hoisted onto the matching
+=[[protocol:id]]= link and the block is removed.
+
+#+begin_src go
+config := org.New()
+config.ReferenceBlocks = map[string]string{"note": "note"}
+#+end_src
