@@ -20,6 +20,21 @@ type HTMLWriter struct {
 	ExtendingWriter     Writer
 	HighlightCodeBlock  func(source, lang string, inline bool, params map[string]string) string
 	PrettyRelativeLinks bool
+
+	// HTML5FancyImages, when true, wraps a standalone image (a
+	// paragraph whose only content is an image link) in a <figure>
+	// element even when it has no caption, matching Emacs ox-html
+	// under org-html-html5-fancy. When false (default), a standalone
+	// image without a caption is emitted as <p><img></p>.
+	HTML5FancyImages bool
+
+	// ImageAltFromBasename, when true, makes <img> use the file's
+	// basename (not the full src path) for its alt text and omits the
+	// title attribute entirely, matching Emacs ox-html's
+	// org-html--format-image. When false (default), alt and title
+	// both mirror the full URL.
+	ImageAltFromBasename bool
+
 	// TopLevelHLevel determines what HTML heading to use for a
 	// level-1 Org headline, and by extension further headings.
 	//
@@ -415,10 +430,14 @@ func (w *HTMLWriter) WriteRegularLink(l RegularLink) {
 	switch l.Kind() {
 	case "image":
 		if l.Description == nil {
-			w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s" />`, url, url, url))
+			if w.ImageAltFromBasename {
+				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s"%s />`, url, imageBasename(url), svgClassAttr(url)))
+			} else {
+				w.WriteString(fmt.Sprintf(`<img src="%s" alt="%s" title="%s"%s />`, url, url, url, svgClassAttr(url)))
+			}
 		} else {
 			description := strings.TrimPrefix(String(l.Description...), "file:")
-			w.WriteString(fmt.Sprintf(`<a href="%s"><img src="%s" alt="%s" /></a>`, url, description, description))
+			w.WriteString(fmt.Sprintf(`<a href="%s"><img src="%s" alt="%s"%s /></a>`, url, description, description, svgClassAttr(url)))
 		}
 	case "video":
 		if l.Description == nil {
@@ -509,6 +528,18 @@ func (w *HTMLWriter) WriteParagraph(p Paragraph) {
 	if len(p.Children) == 0 {
 		return
 	}
+	// Under org-html-html5-fancy, a paragraph that is nothing but a
+	// standalone image is emitted as a bare <figure> (no <p> wrapper,
+	// no caption). Captioned standalone images are handled by
+	// WriteNodeWithMeta instead.
+	if w.HTML5FancyImages {
+		if link, ok := standaloneImageLink(p.Children); ok {
+			w.WriteString("<figure>\n")
+			WriteNodes(w, link)
+			w.WriteString("\n</figure>\n")
+			return
+		}
+	}
 	w.WriteString("<p>")
 	WriteNodes(w, p.Children...)
 	w.WriteString("</p>\n")
@@ -531,9 +562,11 @@ func (w *HTMLWriter) WriteHorizontalRule(h HorizontalRule) {
 
 func (w *HTMLWriter) WriteNodeWithMeta(n NodeWithMeta) {
 	out := w.WriteNodesAsString(n.Node)
+	standaloneImage := false
 	if p, ok := n.Node.(Paragraph); ok {
-		if len(p.Children) == 1 && isImageOrVideoLink(p.Children[0]) {
-			out = w.WriteNodesAsString(p.Children[0])
+		if link, ok := standaloneImageLink(p.Children); ok {
+			out = w.WriteNodesAsString(link)
+			standaloneImage = true
 		}
 	}
 	for _, attributes := range n.Meta.HTMLAttributes {
@@ -548,6 +581,11 @@ func (w *HTMLWriter) WriteNodeWithMeta(n NodeWithMeta) {
 			caption += w.WriteNodesAsString(ns...)
 		}
 		out = fmt.Sprintf("<figure>\n%s<figcaption>\n%s\n</figcaption>\n</figure>\n", out, caption)
+	} else if w.HTML5FancyImages && standaloneImage {
+		// A captionless standalone image that still carries
+		// affiliated keywords (e.g. #+ATTR_HTML) is wrapped in a bare
+		// <figure> under org-html-html5-fancy.
+		out = fmt.Sprintf("<figure>\n%s\n</figure>\n", strings.TrimRight(out, "\n"))
 	}
 	w.WriteString(out)
 }
