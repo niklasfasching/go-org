@@ -26,6 +26,23 @@ Commands:
 #+end_src
 ** as a library
 see [[https://github.com/niklasfasching/go-org/blob/master/main.go][main.go]] and hugo [[https://github.com/gohugoio/hugo/blob/master/markup/org/convert.go][org/convert.go]]
+* Org mode coverage
+- document structure: headlines with todo states, tags, priorities and
+  property drawers; sections and outline; drawers
+- greater elements: unordered, ordered and descriptive lists with
+  checkboxes; tables; horizontal rules; =#+RESULTS:=; keywords and
+  comments; affiliated =#+CAPTION:= and =#+ATTR_HTML:=
+- blocks: =SRC=, =EXAMPLE= and =EXPORT= plus generic =#+BEGIN_/#+END_=
+  blocks; example lines
+- inline markup: emphasis, subscript/superscript, links (=[[url][desc]]=,
+  auto-detected), footnotes, macros, timestamps, statistic tokens,
+  LaTeX fragments, inline export snippets (=@@html:...@@=)
+- export: an org writer for round-tripping and a sensible html writer
+  with chroma-based syntax highlighting; blorg static site generator
+- configuration hooks: =ReadFile=, =ResolveLink=, =ExtendingWriter=,
+  =HighlightCodeBlock=, =DefaultSettings= / =BufferSettings=
+
+Per-feature notes live under =features/=.
 * development
 1. =make setup=
 2. change things
