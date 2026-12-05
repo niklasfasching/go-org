@@ -71,16 +71,37 @@ func isRawTextBlock(name string) bool { return name == "SRC" || name == "EXAMPLE
 func (d *Document) parseBlock(i int, parentStop stopFn) (int, Node) {
 	t, start := d.tokens[i], i
 	name, parameters := t.content, splitParameters(t.matches[3])
-	trim := trimIndentUpTo(d.tokens[i].lvl)
 	stop := func(d *Document, i int) bool {
 		return i >= len(d.tokens) || (d.tokens[i].kind == "endBlock" && d.tokens[i].content == name)
 	}
 	block, i := Block{name, parameters, nil, nil}, i+1
 	if isRawTextBlock(name) {
-		rawText := ""
+		// Collect the block's raw body lines VERBATIM (do not trim by
+		// the header column first). A per-line header trim that
+		// counts a leading tab as one column would corrupt
+		// tab-indented code before the real de-indentation runs;
+		// stripCommonLeadingWhitespace below computes the true common
+		// indent (tabs as 8 cols) and removes exactly that, so no
+		// pre-trim is needed and lines can't underflow.
+		lines := []string{}
 		for ; !stop(d, i); i++ {
-			rawText += trim(d.tokens[i].matches[0]) + "\n"
+			lines = append(lines, d.tokens[i].matches[0])
 		}
+		// Strip the common leading whitespace across all non-empty
+		// lines. Matches Emacs Org's default (org-src-preserve-
+		// indentation nil): the min indent of content lines becomes
+		// column 0. Empty lines don't participate in the min.
+		// Only SRC blocks are fontified by htmlize, which expands any
+		// surviving leading tabs to spaces. EXAMPLE (and org-escaped)
+		// blocks are emitted verbatim, keeping their tabs.
+		expandTabs := name == "SRC"
+		stripped := stripCommonLeadingWhitespace(lines, expandTabs, d.tabWidth())
+		// Join without an extra trailing newline: Emacs's block value
+		// is the verbatim inter-marker text with its single final
+		// newline removed, so leading & trailing BLANK lines are
+		// preserved. The <pre>/<div> wrapper in the writer supplies
+		// the surrounding newlines.
+		rawText := strings.Join(stripped, "\n")
 		if name == "EXAMPLE" || (name == "SRC" && len(parameters) >= 1 && parameters[0] == "org") {
 			rawText = exampleBlockEscapeRegexp.ReplaceAllString(rawText, "$1$2$3$4")
 		}
@@ -131,7 +152,7 @@ func (d *Document) parseSrcBlockResult(i int, parentStop stopFn) (int, Node) {
 func (d *Document) parseExample(i int, parentStop stopFn) (int, Node) {
 	example, start := Example{}, i
 	for ; !parentStop(d, i) && d.tokens[i].kind == "example"; i++ {
-		example.Children = append(example.Children, Text{d.tokens[i].content, true})
+		example.Children = append(example.Children, Text{Content: d.tokens[i].content, IsRaw: true})
 	}
 	return i - start, example
 }
@@ -151,6 +172,116 @@ func trimIndentUpTo(max int) func(string) string {
 		}
 		return line[i:]
 	}
+}
+
+// tabWidth returns the configured tab column width, defaulting to 8
+// (Emacs's default tab-width) when unset.
+func (d *Document) tabWidth() int {
+	if d.Configuration != nil && d.Configuration.TabWidth > 0 {
+		return d.Configuration.TabWidth
+	}
+	return 8
+}
+
+// stripCommonLeadingWhitespace removes the maximum common indentation
+// shared by every non-empty line, reproducing Emacs Org's
+// org-do-remove-indentation (used by org-export-unravel-code when
+// org-src-preserve-indentation is nil) followed by htmlize's tab
+// expansion. tabWidth is the column width of a tab (Emacs tab-width):
+//
+//   - The common indent is the minimum leading-whitespace width in
+//     visual columns, with tabs advancing to the next multiple of
+//     tabWidth.
+//   - From each line, leading whitespace characters are removed WHOLE
+//     (never splitting a tab) while the cumulative removed width stays
+//     within the common indent. A leading tab wider than the common
+//     indent is therefore left in place rather than partially eaten.
+//   - For SRC blocks (expandTabs), any surviving leading tab is then
+//     expanded to spaces (tab stops at multiples of tabWidth), matching
+//     htmlize's fontified output. EXAMPLE blocks keep the tab byte.
+//
+// Empty lines don't participate in the min & are returned unchanged.
+func stripCommonLeadingWhitespace(lines []string, expandTabs bool, tabWidth int) []string {
+	if tabWidth <= 0 {
+		tabWidth = 8
+	}
+	indentColumns := func(l string) (col, off int) {
+		for off < len(l) {
+			switch l[off] {
+			case ' ':
+				col++
+			case '\t':
+				col += tabWidth - col%tabWidth
+			default:
+				return col, off
+			}
+			off++
+		}
+		return col, off
+	}
+
+	minIndent := -1
+	for _, l := range lines {
+		if strings.TrimSpace(l) == "" {
+			continue
+		}
+		col, _ := indentColumns(l)
+		if minIndent < 0 || col < minIndent {
+			minIndent = col
+		}
+	}
+	if minIndent < 0 {
+		// No non-empty lines.
+		return lines
+	}
+	if minIndent == 0 && !expandTabs {
+		// Nothing to strip and (EXAMPLE block) no tab expansion.
+		return lines
+	}
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		if strings.TrimSpace(l) == "" {
+			out[i] = l
+			continue
+		}
+		// Remove whole leading-whitespace chars while the running
+		// removed width stays <= minIndent (don't split a tab).
+		removed, off := 0, 0
+		for off < len(l) {
+			w := 1
+			if l[off] == '\t' {
+				w = tabWidth - removed%tabWidth
+			} else if l[off] != ' ' {
+				break
+			}
+			if removed+w > minIndent {
+				break
+			}
+			removed += w
+			off++
+		}
+		rest := l[off:]
+		if !expandTabs {
+			// EXAMPLE blocks keep any surviving leading tab verbatim.
+			out[i] = rest
+			continue
+		}
+		// SRC blocks: expand any surviving leading tabs to spaces (tab
+		// stops at multiples of tabWidth, counting from column 0) to
+		// match htmlize's fontified output.
+		col := 0
+		j := 0
+		for j < len(rest) && (rest[j] == ' ' || rest[j] == '\t') {
+			if rest[j] == '\t' {
+				col += tabWidth - col%tabWidth
+			} else {
+				col++
+			}
+			j++
+		}
+		out[i] = strings.Repeat(" ", col) + rest[j:]
+	}
+	return out
 }
 
 func splitParameters(s string) []string {

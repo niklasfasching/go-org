@@ -17,7 +17,7 @@
   1. and another subitem
      #+BEGIN_SRC sh
      echo with a block
-     #+END_SRC
+#+END_SRC
   2. and another one with a table
      | a | b | c |
      |---+---+---|
@@ -42,7 +42,7 @@ descriptive lists
           *continued*
           #+BEGIN_SRC bash
           echo "Hello World!"
-          #+END_SRC
+#+END_SRC
 
 some list termination tests
 
