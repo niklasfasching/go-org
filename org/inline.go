@@ -321,15 +321,60 @@ func (d *Document) parseRegularLink(input string, start int) (int, Node) {
 	if len(rawLinkParts) == 2 {
 		link, description = rawLinkParts[0], d.parseInline(rawLinkParts[1])
 	}
-	if strings.ContainsRune(link, '\n') {
-		return 0, nil
-	}
+	// A link target may span line breaks in the source (Emacs Org
+	// accepts multi-line bracket links, e.g. for a long link target).
+	// Emacs collapses each whitespace run that
+	// contains a newline to a single space, while leaving newline-free
+	// whitespace runs untouched. The DESCRIPTION is parsed as inline
+	// content above and keeps its newline, matching ox-html.
+	link = collapseLinkNewlines(link)
 	consumed := end + 2
 	protocol, linkParts := "", strings.SplitN(link, ":", 2)
 	if len(linkParts) == 2 {
 		protocol = linkParts[0]
 	}
 	return consumed, d.ResolveLink(protocol, description, link)
+}
+
+// collapseLinkNewlines mirrors Emacs org-element's treatment of a
+// bracket-link target that spans line breaks: every maximal run of
+// whitespace that includes at least one newline becomes a single
+// space; whitespace runs without a newline are left as-is (so interior
+// multi-space is preserved). Leading/trailing whitespace of the whole
+// target is preserved (Emacs does not trim it).
+func collapseLinkNewlines(link string) string {
+	if !strings.ContainsAny(link, "\n\r") {
+		return link
+	}
+	var b strings.Builder
+	b.Grow(len(link))
+	for i := 0; i < len(link); {
+		c := link[i]
+		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+			j := i
+			hasNL := false
+			for j < len(link) {
+				d := link[j]
+				if d != ' ' && d != '\t' && d != '\n' && d != '\r' {
+					break
+				}
+				if d == '\n' || d == '\r' {
+					hasNL = true
+				}
+				j++
+			}
+			if hasNL {
+				b.WriteByte(' ')
+			} else {
+				b.WriteString(link[i:j])
+			}
+			i = j
+			continue
+		}
+		b.WriteByte(c)
+		i++
+	}
+	return b.String()
 }
 
 func (d *Document) parseTimestamp(input string, start int) (int, Node) {

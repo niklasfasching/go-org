@@ -1,0 +1,4 @@
+#+TITLE: Multi-line link targets
+
+Newlines inside a link target collapse to a single space, matching Emacs
+Org.
