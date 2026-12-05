@@ -195,6 +195,9 @@ func (w *OrgWriter) WriteInclude(i Include) {
 }
 
 func (w *OrgWriter) WriteNodeWithMeta(n NodeWithMeta) {
+	if n.Meta.Name != "" {
+		w.WriteString("#+NAME: " + n.Meta.Name + "\n")
+	}
 	for _, ns := range n.Meta.Caption {
 		w.WriteString("#+CAPTION: ")
 		WriteNodes(w, ns...)

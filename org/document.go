@@ -35,6 +35,13 @@ type Configuration struct {
 // Document contains the parsing results and a pointer to the Configuration.
 type Document struct {
 	*Configuration
+
+	// FigureOrdinals maps a named figure's #+NAME/#+LABEL to its
+	// ordinal among captioned figures in document order, so a
+	// [[name]] link can render the number even when it precedes the
+	// figure.
+	FigureOrdinals map[string]int
+
 	Path           string // Path of the file containing the parse input - used to resolve relative paths during parsing (e.g. INCLUDE).
 	tokens         []token
 	baseLvl        int

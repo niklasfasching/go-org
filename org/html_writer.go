@@ -112,6 +112,7 @@ func (w *HTMLWriter) WriterWithExtensions() Writer {
 }
 
 func (w *HTMLWriter) Before(d *Document) {
+	d.indexFigures(d.Nodes)
 	w.document = d
 	w.log = d.Log
 	if title := d.Get("TITLE"); title != "" && w.document.GetOption("title") != "nil" {
@@ -428,6 +429,14 @@ func (w *HTMLWriter) WriteRegularLink(l RegularLink) {
 			w.WriteString(fmt.Sprintf(`<a href="%s"><video src="%s" title="%s"></video></a>`, url, description, description))
 		}
 	default:
+		if ordinal, ok := w.document.FigureOrdinals[l.URL]; ok {
+			desc := strconv.Itoa(ordinal)
+			if l.Description != nil {
+				desc = w.WriteNodesAsString(l.Description...)
+			}
+			w.WriteString(fmt.Sprintf(`<a href="#%s">%s</a>`, html.EscapeString(l.URL), desc))
+			return
+		}
 		description := url
 		if l.Description != nil {
 			description = w.WriteNodesAsString(l.Description...)
@@ -549,10 +558,22 @@ func (w *HTMLWriter) WriteNodeWithMeta(n NodeWithMeta) {
 		}
 		out = fmt.Sprintf("<figure>\n%s<figcaption>\n%s\n</figcaption>\n</figure>\n", out, caption)
 	}
+	if len(n.Meta.Caption) != 0 && n.Meta.Name != "" && figureNode(n.Node) {
+		out = strings.Replace(out, "<figure>", fmt.Sprintf(`<figure id="%s">`, html.EscapeString(n.Meta.Name)), 1)
+	}
 	w.WriteString(out)
 }
 
 func (w *HTMLWriter) WriteNodeWithName(n NodeWithName) {
+	if m, ok := n.Node.(NodeWithMeta); ok {
+		// #+NAME/#+LABEL before #+CAPTION wraps the captioned node;
+		// pass the outer name down so it becomes the figure's id.
+		if m.Meta.Name == "" {
+			m.Meta.Name = n.Name
+		}
+		w.WriteNodeWithMeta(m)
+		return
+	}
 	WriteNodes(w, n.Node)
 }
 

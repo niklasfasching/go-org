@@ -1,0 +1,8 @@
+#+NAME: fig:example
+#+CAPTION: A captioned image
+[[file:pic.png]]
+
+#+NAME: standalone-name
+[[file:other.png]]
+
+Paragraph after.
