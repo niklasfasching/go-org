@@ -1,0 +1,4 @@
+#+TITLE: Figure numbering
+
+=HTMLWriter.FigureNumbering= prefixes each captioned figure with
+"Figure N: ".
