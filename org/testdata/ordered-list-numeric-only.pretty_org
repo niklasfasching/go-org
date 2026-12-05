@@ -1,0 +1,5 @@
+Prose beginning a line with initials like
+J. Smith wrote this must not become a list.
+
+1. A genuine numeric list item.
+2. Another numeric list item.
