@@ -1,0 +1,6 @@
+#+TITLE: Headline depth and includes
+
+Headline depth is relative to the shallowest top-level headline. Outline
+text ids are unique and text-prefixed. =#+INCLUDE:= accepts .org files
+with =:minlevel N=, recursively. SRC/EXAMPLE de-indentation uses
+=Configuration.TabWidth= (default 8).

@@ -13,6 +13,14 @@ import (
 type Text struct {
 	Content string
 	IsRaw   bool
+	// AtEnd is true when this text run is not immediately followed by
+	// another inline object; i.e. it ends the paragraph/line (a
+	// newline or paragraph break follows in the source). The HTML
+	// writer uses it to decide whether a trailing "--"/"---" run
+	// converts to a dash (Emacs converts at end-of-line but leaves a
+	// dash run literal when it directly abuts a following object such
+	// as a LaTeX fragment).
+	AtEnd bool
 }
 
 type LineBreak struct {
@@ -69,6 +77,16 @@ var imageExtensionRegexp = regexp.MustCompile(`(?i)^[.](png|gif|jpe?g|svg|tiff?|
 var videoExtensionRegexp = regexp.MustCompile(`(?i)^[.](webm|mp4)$`)
 
 var subScriptSuperScriptRegexp = regexp.MustCompile(`^([_^]){([^{}]+?)}`)
+
+// subScriptSuperScriptBareRegexp matches a sub/superscript without
+// braces, e.g. "a_b" or "x^2". It mirrors Org's
+// org-match-substring-regexp content branch: an optional sign, then
+// alphanumerics (plus ".", ",", "\") ending in an alphanumeric, or a
+// bare "*", or a parenthesized group. Braces are handled separately by
+// subScriptSuperScriptRegexp. Org additionally requires a non-blank
+// character immediately before the "_"/"^"; that is enforced by the
+// caller.
+var subScriptSuperScriptBareRegexp = regexp.MustCompile(`^([_^])(\*|\([^()]+\)|[+-]?[\p{L}\p{N}.,\\]*[\p{L}\p{N}])`)
 var timestampRegexp = regexp.MustCompile(`^<(\d{4}-\d{2}-\d{2})( [A-Za-z]+)?( \d{2}:\d{2})?( \+\d+[dwmy])?>`)
 var footnoteRegexp = regexp.MustCompile(`^\[fn:([\w-]*?)(:(.*?))?\]`)
 var statisticsTokenRegexp = regexp.MustCompile(`^\[(\d+/\d+|\d+%)\]`)
@@ -120,7 +138,13 @@ func (d *Document) parseInline(input string) (nodes []Node) {
 		current -= rewind
 		if consumed != 0 {
 			if current > previous {
-				nodes = append(nodes, Text{input[previous:current], false})
+				// A trailing dash run converts only when the text is
+				// followed by a line break / paragraph end (Emacs keeps
+				// the newline in the plain-text object). When the text
+				// abuts another inline object (e.g. a LaTeX fragment),
+				// the dash run stays literal.
+				_, atEnd := node.(LineBreak)
+				nodes = append(nodes, Text{Content: input[previous:current], AtEnd: atEnd})
 			}
 			if node != nil {
 				nodes = append(nodes, node)
@@ -133,7 +157,9 @@ func (d *Document) parseInline(input string) (nodes []Node) {
 	}
 
 	if previous < len(input) {
-		nodes = append(nodes, Text{input[previous:], false})
+		// Final run of the input: nothing follows, so end-of-line
+		// dash conversion applies (AtEnd=true).
+		nodes = append(nodes, Text{Content: input[previous:], AtEnd: true})
 	}
 	return nodes
 }
@@ -144,7 +170,7 @@ func (d *Document) parseRawInline(input string) (nodes []Node) {
 		if input[current] == '\n' {
 			consumed, node := d.parseLineBreak(input, current)
 			if current > previous {
-				nodes = append(nodes, Text{input[previous:current], true})
+				nodes = append(nodes, Text{Content: input[previous:current], IsRaw: true})
 			}
 			nodes = append(nodes, node)
 			current += consumed
@@ -154,7 +180,7 @@ func (d *Document) parseRawInline(input string) (nodes []Node) {
 		}
 	}
 	if previous < len(input) {
-		nodes = append(nodes, Text{input[previous:], true})
+		nodes = append(nodes, Text{Content: input[previous:], IsRaw: true})
 	}
 	return nodes
 }
@@ -187,12 +213,19 @@ func (d *Document) parseInlineExportBlock(input string, start int) (int, Node) {
 
 func (d *Document) parseExplicitLineBreakOrLatexFragment(input string, start int) (int, Node) {
 	switch {
-	case start+2 >= len(input):
-	case input[start+1] == '\\' && start != 0 && input[start-1] != '\n':
-		for i := start + 2; i <= len(input)-1 && unicode.IsSpace(rune(input[i])); i++ {
-			if input[i] == '\n' {
-				return i + 1 - start, ExplicitLineBreak{}
-			}
+	case start+1 >= len(input):
+	case input[start+1] == '\\' && start != 0 && input[start-1] != '\n' && input[start-1] != '\\':
+		// A line break is "\\" followed by optional spaces/tabs and then
+		// either a newline or the end of the paragraph.
+		i := start + 2
+		for i < len(input) && (input[i] == ' ' || input[i] == '\t') {
+			i++
+		}
+		if i == len(input) {
+			return i - start, ExplicitLineBreak{}
+		}
+		if input[i] == '\n' {
+			return i + 1 - start, ExplicitLineBreak{}
 		}
 	case input[start+1] == '(' || input[start+1] == '[':
 		return d.parseLatexFragment(input, start, 2)
@@ -226,7 +259,20 @@ func (d *Document) parseLatexFragment(input string, start int, pairLength int) (
 
 func (d *Document) parseSubOrSuperScript(input string, start int) (int, Node) {
 	if m := subScriptSuperScriptRegexp.FindStringSubmatch(input[start:]); m != nil {
-		return len(m[2]) + 3, Emphasis{m[1] + "{}", []Node{Text{m[2], false}}}
+		return len(m[2]) + 3, Emphasis{m[1] + "{}", []Node{Text{Content: m[2]}}}
+	}
+	// Bare sub/superscript (no braces) requires a non-blank character
+	// immediately before the "_"/"^" (Org's org-match-substring-regexp
+	// begins with \(\S-\)). At the very start of the input there is no
+	// such character, so nothing matches.
+	if start == 0 {
+		return 0, nil
+	}
+	if r, _ := utf8.DecodeLastRuneInString(input[:start]); unicode.IsSpace(r) {
+		return 0, nil
+	}
+	if m := subScriptSuperScriptBareRegexp.FindStringSubmatch(input[start:]); m != nil {
+		return len(m[0]), Emphasis{m[1] + "{}", []Node{Text{Content: m[2]}}}
 	}
 	return 0, nil
 }

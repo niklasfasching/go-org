@@ -1,18 +1,41 @@
 package org
 
 import (
+	"regexp"
 	"sort"
 	"strings"
 )
 
 var htmlEntityReplacer *strings.Replacer
 
+// specialStringRegexps mirror Emacs Org's org-html-special-string-regexps
+// ("---\\([^-]\\)", "--\\([^-]\\)", "\\.\\.\\."). Two variants: the
+// "…OrEnd" forms also convert a dash run at the very end of the text,
+// used when the text is immediately followed by a newline/paragraph
+// break (Emacs's plain-text objects keep that trailing newline, so a
+// list item or line ending in "--"/"---" converts). The strict forms
+// require a following non-dash char, used when another inline object
+// (e.g. a LaTeX fragment) follows; there Emacs sees no newline and
+// leaves "write---\(x\)" literal. "..." always becomes an ellipsis.
+var specialStringRegexps = []struct {
+	re   *regexp.Regexp
+	repl string
+}{
+	{regexp.MustCompile(`---([^-])`), "\u2014$1"},
+	{regexp.MustCompile(`--([^-])`), "\u2013$1"},
+	{regexp.MustCompile(`\.\.\.`), "\u2026"},
+}
+
+var specialStringRegexpsAtEnd = []struct {
+	re   *regexp.Regexp
+	repl string
+}{
+	{regexp.MustCompile(`---([^-]|$)`), "\u2014$1"},
+	{regexp.MustCompile(`--([^-]|$)`), "\u2013$1"},
+	{regexp.MustCompile(`\.\.\.`), "\u2026"},
+}
+
 func init() {
-	htmlEntities = append(htmlEntities,
-		[]string{"---", "—"},
-		[]string{"--", "–"},
-		[]string{"...", "…"},
-	)
 	// replace longer entities first to prevent partial replacements (e.g. \angle as \ang + le)
 	sort.Slice(htmlEntities, func(i, j int) bool {
 		return len(htmlEntities[i][0]) > len(htmlEntities[j][0])
@@ -23,6 +46,22 @@ func init() {
 		xs = append(xs, kv[0]+"{}", kv[1], kv[0], kv[1])
 	}
 	htmlEntityReplacer = strings.NewReplacer(xs...)
+}
+
+// replaceSpecialStrings applies the em-dash / en-dash / ellipsis
+// conversions with Emacs's lookahead semantics. atEnd selects whether
+// a dash run terminating the text also converts (true when a newline /
+// paragraph break follows) or is left literal (false when another
+// inline object follows).
+func replaceSpecialStrings(s string, atEnd bool) string {
+	table := specialStringRegexps
+	if atEnd {
+		table = specialStringRegexpsAtEnd
+	}
+	for _, sr := range table {
+		s = sr.re.ReplaceAllString(s, sr.repl)
+	}
+	return s
 }
 
 /*

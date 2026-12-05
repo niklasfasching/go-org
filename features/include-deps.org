@@ -1,0 +1,24 @@
+#+TITLE: Include dependency extraction
+
+=Include.Path= records the resolved path of every parsed =#+INCLUDE=
+directive, including nested =.org= includes.
+=Document.IncludedFiles= returns those paths and reports missing files
+as errors.
+
+API:
+
+#+begin_src go
+d := org.New().Parse(r, "root.org")
+files, err := d.IncludedFiles()
+#+end_src
+
+Command line:
+
+#+begin_src sh
+$ go-org includes root.org
+root.org	src/foo.cpp
+root.org	results/foo.asm
+#+end_src
+
+Paths are resolved relative to the including file. Raw =SRC=,
+=EXAMPLE=, and =EXPORT= block bodies are not inspected.

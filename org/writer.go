@@ -51,6 +51,8 @@ func WriteNodes(w Writer, nodes ...Node) {
 			w.WriteKeyword(n)
 		case Include:
 			w.WriteInclude(n)
+		case IncludedDocument:
+			WriteNodes(w, n.Nodes...)
 		case Comment:
 			w.WriteComment(n)
 		case NodeWithMeta:

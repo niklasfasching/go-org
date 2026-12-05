@@ -17,8 +17,7 @@ hello
 a source block with leading newline, trailing newline characters
 and a line started
   with leading space
-	and line leading tab.
-
+        and line leading tab.
 #+END_SRC
 
 #+BEGIN_SRC
@@ -99,7 +98,6 @@ blocks like the quote block parse their content and can contain
   ,#+END_SRC
 
 ,,* I am not a real headline - commata escape characters aren't renderered
-
 #+END_SRC
 
 #+BEGIN_EXAMPLE
@@ -125,7 +123,7 @@ I won't be rendered as html
   blocks can contain unindented lines that would normally end a list item
   #+BEGIN_EXAMPLE
   this line is not indented - if it was outside of a block the list item would end
-  #+END_EXAMPLE
+#+END_EXAMPLE
   #+BEGIN_QUOTE
   this line is not indented - if it was outside of a block the list item would end
   #+END_QUOTE
@@ -134,13 +132,13 @@ this unindented line is outside of the list item
 - list item 2
   #+BEGIN_SRC
   #+BEGIN_EXAMPLE
-  #+END_SRC
-  #+END_EXAMPLE
+#+END_SRC
+  #+END_{EXAMPLE}
 
   #+BEGIN_QUOTE
   #+BEGIN_EXAMPLE
   ,#+END_QUOTE
-  #+END_EXAMPLE
+#+END_EXAMPLE
   #+END_QUOTE
 
 - verse blocks
@@ -153,21 +151,21 @@ this unindented line is outside of the list item
     <br />
     &nbsp;&nbsp;&nbsp;---AlexSchroeder<br />
     </p>
-    #+END_EXPORT
+#+END_EXPORT
   - go-org rendering
     #+BEGIN_SRC html
     <style>
     .verse-block p { white-space: pre; }
     .verse-block p + p { margin: 0; }
     </style>
-    #+END_SRC
+#+END_SRC
 
     #+BEGIN_EXPORT html
     <style>
     .verse-block p { white-space: pre; }
     .verse-block p + p { margin: 0; }
     </style>
-    #+END_EXPORT
+#+END_EXPORT
 
     #+BEGIN_VERSE
     Great clouds overhead

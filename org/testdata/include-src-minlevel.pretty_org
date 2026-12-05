@@ -1,0 +1,1 @@
+#+INCLUDE: "include-src-minlevel-foo.py" src python :minlevel 1

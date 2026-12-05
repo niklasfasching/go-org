@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode"
 
 	u "net/url"
 
@@ -36,6 +35,20 @@ type HTMLWriter struct {
 	// org-html-toplevel-hlevel variable.
 	TopLevelHLevel int
 
+	// headlines is the running headline counter for the current write.
+	// Initialize Before(d) with the outer document's own headline count
+	// (d.Outline.count); included .org documents then continue the
+	// numbering instead of restarting at headline-1 and colliding with
+	// the including document's ids.
+	headlines int
+
+	// EmphasisTags maps an emphasis marker (e.g. "*" or "/") to the
+	// opening and closing HTML tags used to render it. When nil, the
+	// package default (defaultEmphasisTags) is used. This mirrors
+	// Org's :html-text-markup-alist export property and lets callers
+	// swap, for example, <strong>/<em> for <b>/<i>.
+	EmphasisTags map[string][]string
+
 	strings.Builder
 	document   *Document
 	htmlEscape bool
@@ -49,7 +62,7 @@ type footnotes struct {
 	unused  map[string]*FootnoteDefinition
 }
 
-var emphasisTags = map[string][]string{
+var defaultEmphasisTags = map[string][]string{
 	"/":   {"<em>", "</em>"},
 	"*":   {"<strong>", "</strong>"},
 	"+":   {"<del>", "</del>"},
@@ -114,6 +127,7 @@ func (w *HTMLWriter) WriterWithExtensions() Writer {
 func (w *HTMLWriter) Before(d *Document) {
 	w.document = d
 	w.log = d.Log
+	w.headlines = d.Outline.count
 	if title := d.Get("TITLE"); title != "" && w.document.GetOption("title") != "nil" {
 		titleDocument := d.Parse(strings.NewReader(title), d.Path)
 		if titleDocument.Error == nil {
@@ -220,7 +234,30 @@ func (w *HTMLWriter) WriteKeyword(k Keyword) {
 }
 
 func (w *HTMLWriter) WriteInclude(i Include) {
-	WriteNodes(w, i.Resolve())
+	n := i.Resolve()
+	if id, ok := n.(IncludedDocument); ok {
+		n = IncludedDocument{w.numberIncludedHeadlines(id.Nodes)}
+	}
+	WriteNodes(w, n)
+}
+
+// numberIncludedHeadlines assigns unique headline indices to the
+// headlines of an included .org document, counting on from the outer
+// document's own headline count. Without this, an included document
+// restarts numbering at headline-1 and its ids collide with the
+// including document's ids.
+func (w *HTMLWriter) numberIncludedHeadlines(nodes []Node) []Node {
+	for i, n := range nodes {
+		if h, ok := n.(Headline); ok {
+			if !h.IsExcluded(w.document) {
+				w.headlines++
+				h.Index = w.headlines
+			}
+			h.Children = w.numberIncludedHeadlines(h.Children)
+			nodes[i] = h
+		}
+	}
+	return nodes
 }
 
 func (w *HTMLWriter) WriteFootnoteDefinition(f FootnoteDefinition) {
@@ -296,7 +333,11 @@ func (w *HTMLWriter) WriteHeadline(h Headline) {
 		return
 	}
 
-	level := (h.Lvl - 1) + w.TopLevelHLevel
+	minLvl := w.document.MinHeadlineLvl
+	if minLvl == 0 {
+		minLvl = 1
+	}
+	level := (h.Lvl - minLvl) + w.TopLevelHLevel
 
 	w.WriteString(fmt.Sprintf(`<div id="outline-container-%s" class="outline-%d">`, h.ID(), level) + "\n")
 	w.WriteString(fmt.Sprintf(`<h%d id="%s">`, level, h.ID()) + "\n")
@@ -317,24 +358,65 @@ func (w *HTMLWriter) WriteHeadline(h Headline) {
 		w.WriteString(fmt.Sprintf(`<span class="tags">%s</span>`, strings.Join(tags, "&#xa0;")))
 	}
 	w.WriteString(fmt.Sprintf("\n</h%d>\n", level))
-	if content := w.WriteNodesAsString(h.Children...); content != "" {
-		w.WriteString(fmt.Sprintf(`<div id="outline-text-%s" class="outline-text-%d">`, h.ID(), level) + "\n" + content + "</div>\n")
+
+	// Emacs Org models the content before the first child headline as
+	// a separate "section" element, wrapped in
+	// <div class="outline-text-N">, and emits child headlines as
+	// siblings AFTER that div (not nested inside it). The section div
+	// is present whenever the headline has section content OR child
+	// headlines; a headline with neither gets no div at all. See
+	// org-html-section in ox-html.el.
+	section, childHeadlines := splitHeadlineSection(h.Children)
+	sectionContent := w.WriteNodesAsString(section...)
+	if sectionContent != "" || len(childHeadlines) > 0 {
+		w.WriteString(fmt.Sprintf(`<div id="text-%s" class="outline-text-%d">`, h.ID(), level) + "\n" + sectionContent + "</div>\n")
 	}
+	WriteNodes(w, childHeadlines...)
 	w.WriteString("</div>\n")
+}
+
+// splitHeadlineSection partitions a headline's children into the
+// leading "section" nodes (everything before the first child
+// Headline) and the child headlines (from the first Headline on).
+func splitHeadlineSection(children []Node) (section, headlines []Node) {
+	for i, c := range children {
+		if _, ok := c.(Headline); ok {
+			return children[:i], children[i:]
+		}
+	}
+	return children, nil
 }
 
 func (w *HTMLWriter) WriteText(t Text) {
 	if !w.htmlEscape {
 		w.WriteString(t.Content)
 	} else if w.document.GetOption("e") == "nil" || t.IsRaw {
-		w.WriteString(html.EscapeString(t.Content))
+		w.WriteString(escapePlainText(t.Content))
 	} else {
-		w.WriteString(html.EscapeString(htmlEntityReplacer.Replace(t.Content)))
+		w.WriteString(escapePlainText(replaceSpecialStrings(htmlEntityReplacer.Replace(t.Content), t.AtEnd)))
 	}
 }
 
+// plainTextEscaper mirrors Org's org-html-encode-plain-text, which
+// only protects &, < and > in exported text (see
+// org-html-protect-char-alist in ox-html.el). Unlike Go's
+// html.EscapeString it deliberately leaves " and ' untouched so body
+// text round-trips byte-for-byte with the Emacs exporter. "&" is
+// replaced first so the "&" introduced by "<"/">" escaping is not
+// double-encoded.
+var plainTextEscaper = strings.NewReplacer(
+	"&", "&amp;",
+	"<", "&lt;",
+	">", "&gt;",
+)
+
+func escapePlainText(s string) string { return plainTextEscaper.Replace(s) }
+
 func (w *HTMLWriter) WriteEmphasis(e Emphasis) {
-	tags, ok := emphasisTags[e.Kind]
+	tags, ok := w.EmphasisTags[e.Kind]
+	if !ok {
+		tags, ok = defaultEmphasisTags[e.Kind]
+	}
 	if !ok {
 		panic(fmt.Sprintf("bad emphasis %#v", e))
 	}
@@ -632,7 +714,11 @@ func (w *HTMLWriter) blockContent(name string, children []Node) string {
 		out := w.String()
 		w.Builder, w.htmlEscape = builder, htmlEscape
 
-		return strings.TrimRightFunc(strings.TrimLeftFunc(out, IsNewLineChar), unicode.IsSpace)
+		// Preserve leading & trailing blank lines within the block
+		// (Emacs keeps them verbatim). parseBlock already dropped the
+		// single structural final newline, so nothing more to trim
+		// here.
+		return out
 	} else {
 		return w.WriteNodesAsString(children...)
 	}

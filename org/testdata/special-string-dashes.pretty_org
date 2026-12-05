@@ -1,0 +1,7 @@
+An em dash mid-sentence a---b converts.
+
+A dash run immediately before a LaTeX fragment stays literal: write---\(x\).
+
+Four dashes a----b are not fully converted.
+
+En dash a--b and ellipsis dots... convert too.

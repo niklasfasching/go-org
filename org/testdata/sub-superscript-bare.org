@@ -1,0 +1,9 @@
+a_b and c^d and e_{f} and x^{2}.
+
+space _notsub and start ^notsup.
+
+a_b.c and a_b, and a^2+3.
+
+a_* and word_{multi word}.
+
+a_(b c) and x^(y+z).
