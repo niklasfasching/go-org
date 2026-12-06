@@ -103,3 +103,24 @@ func TestTopLevelHLevel(t *testing.T) {
 		})
 	}
 }
+
+func TestSetDocumentBindsLinkAbbreviations(t *testing.T) {
+	d := New().Silent().Parse(strings.NewReader(
+		"#+LINK: linux https://example.com/%s\n\nSee [[linux:foo][the foo]].\n"), "test.org")
+	if d.Error != nil {
+		t.Fatalf("parse error: %v", d.Error)
+	}
+	// A bare writer knows no abbreviations; bound to the parsed
+	// document it expands exactly like Document.Write does.
+	bare := NewHTMLWriter()
+	WriteNodes(bare, d.Nodes...)
+	if strings.Contains(bare.String(), "https://example.com/foo") {
+		t.Fatalf("unbound writer expanded the abbreviation:\n%s", bare.String())
+	}
+	bound := NewHTMLWriter()
+	bound.SetDocument(d)
+	WriteNodes(bound, d.Nodes...)
+	if !strings.Contains(bound.String(), `<a href="https://example.com/foo">the foo</a>`) {
+		t.Fatalf("bound writer did not expand the abbreviation:\n%s", bound.String())
+	}
+}

@@ -27,9 +27,23 @@ type Configuration struct {
 	MaxEmphasisNewLines int                                   // Maximum number of newlines inside an emphasis. See org-emphasis-regexp-components newline.
 	AutoLink            bool                                  // Try to convert text passages that look like hyperlinks into hyperlinks.
 	DefaultSettings     map[string]string                     // Default values for settings that are overriden by setting the same key in BufferSettings.
+	ReferenceBlocks     map[string]string                     // ReferenceBlocks maps a special-block name to the link protocol it defines: a "#+begin_NAME ID" block then supplies the description of "[[PROTOCOL:ID]]" and is removed (nil keeps stock rendering).
 	Log                 *log.Logger                           // Log is used to print warnings during parsing.
 	ReadFile            func(filename string) ([]byte, error) // ReadFile is used to read e.g. #+INCLUDE files.
 	ResolveLink         func(protocol string, description []Node, link string) Node
+	// ResolveReferenceLink resolves a reference-protocol link once its
+	// block body is attached. It receives the parsed document, whose
+	// tables are complete, so separately rendered fragments can reuse
+	// them (e.g. the link abbreviations in Links). Nil falls back to
+	// ResolveLink.
+	ResolveReferenceLink func(d *Document, protocol string, description []Node, link string) Node
+	// ResolveCite is called for every parsed [cite:...] / [citet:...]
+	// citation. Return a Node to substitute for the citation (e.g. an
+	// anchor tag pointing at a bibliography entry) or nil to fall back
+	// to a literal pass-through rendering. Nil-by-default so
+	// downstreams that do not install a handler behave like a text
+	// pass-through instead of erroring.
+	ResolveCite func(c Citation) Node
 }
 
 // Document contains the parsing results and a pointer to the Configuration.
@@ -97,6 +111,10 @@ func New() *Configuration {
 		ResolveLink: func(protocol string, description []Node, link string) Node {
 			return RegularLink{protocol, description, link, false}
 		},
+		// ResolveCite intentionally left nil; WriteCitation's
+		// fallback emits the literal source-form text of the
+		// citation. See citation.go:citationLiteral.
+		ResolveCite: nil,
 	}
 }
 
@@ -148,6 +166,7 @@ func (c *Configuration) Parse(input io.Reader, path string) (d *Document) {
 	}
 	d.tokenize(input)
 	_, nodes := d.parseMany(0, func(d *Document, i int) bool { return i >= len(d.tokens) })
+	nodes = d.resolveReferenceBlocks(nodes)
 	d.Nodes = nodes
 	return d
 }

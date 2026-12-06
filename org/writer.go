@@ -41,6 +41,8 @@ type Writer interface {
 	WriteTimestamp(Timestamp)
 	WriteFootnoteLink(FootnoteLink)
 	WriteFootnoteDefinition(FootnoteDefinition)
+	WriteCitation(Citation)
+	WriteRawHTML(RawHTML)
 }
 
 func WriteNodes(w Writer, nodes ...Node) {
@@ -107,6 +109,10 @@ func WriteNodes(w Writer, nodes ...Node) {
 			w.WriteFootnoteLink(n)
 		case FootnoteDefinition:
 			w.WriteFootnoteDefinition(n)
+		case Citation:
+			w.WriteCitation(n)
+		case RawHTML:
+			w.WriteRawHTML(n)
 		default:
 			if n != nil {
 				panic(fmt.Sprintf("bad node %T %#v", n, n))

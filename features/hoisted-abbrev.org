@@ -1,0 +1,5 @@
+#+TITLE: Hoisted link bodies
+
+=Configuration.ResolveReferenceLink= receives the parsed document, so
+hoisted bodies expand link abbreviations like body text. Returning nil
+falls back to =ResolveLink=.

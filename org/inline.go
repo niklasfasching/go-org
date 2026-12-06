@@ -244,7 +244,17 @@ func (d *Document) parseSubScriptOrEmphasisOrInlineBlock(input string, start int
 func (d *Document) parseOpeningBracket(input string, start int) (int, Node) {
 	if len(input[start:]) >= 2 && input[start] == '[' && input[start+1] == '[' {
 		return d.parseRegularLink(input, start)
-	} else if footnoteRegexp.MatchString(input[start:]) {
+	} else if citationPrefixRegexp.MatchString(input[start:]) {
+		// Try citation before footnote / statistic: [cite:...] and
+		// [citet:...] are unambiguous at this position because
+		// [fn:...] and [n/m] have different anchor characters.
+		if consumed, node := d.parseCitation(input, start); consumed != 0 {
+			return consumed, node
+		}
+		// Fall through to try the other bracket shapes if parseCitation
+		// failed (e.g. no closing ]).
+	}
+	if footnoteRegexp.MatchString(input[start:]) {
 		return d.parseFootnoteReference(input, start)
 	} else if statisticsTokenRegexp.MatchString(input[start:]) {
 		return d.parseStatisticToken(input, start)
@@ -328,6 +338,12 @@ func (d *Document) parseRegularLink(input string, start int) (int, Node) {
 	protocol, linkParts := "", strings.SplitN(link, ":", 2)
 	if len(linkParts) == 2 {
 		protocol = linkParts[0]
+	}
+	if d.isReferenceProtocol(protocol) {
+		// A reference link's description is its block body, which is
+		// not known while parsing; keep the raw link so the post-parse
+		// resolver can attach it and only then run ResolveLink.
+		return consumed, RegularLink{protocol, description, link, false}
 	}
 	return consumed, d.ResolveLink(protocol, description, link)
 }
