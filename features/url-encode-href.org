@@ -1,0 +1,4 @@
+#+TITLE: Link hrefs
+
+Final http(s) hrefs are percent-encoded like ox-html's
+=url-encode-url=; bytes outside the allowed set become uppercase =%XX=.

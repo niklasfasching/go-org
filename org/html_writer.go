@@ -388,8 +388,114 @@ func (w *HTMLWriter) WriteTimestamp(t Timestamp) {
 	w.WriteString(`&gt;</span>`)
 }
 
+const upperHex = "0123456789ABCDEF"
+
+// oxPathAllowed and oxQueryAllowed port Emacs url-path-allowed-chars
+// and url-query-allowed-chars (RFC 3986 Appendix A sets used by
+// url-encode-url, which ox-html applies to http(s) hrefs): unreserved
+// plus %!$&'()*+,;=, plus /:@ for path, plus ? for query. Bytes
+// outside the set hexify UPPER; % always passes through so valid %XX
+// sequences are never double-encoded. Scheme/host/userinfo bytes are
+// never touched (no ox-verified edge semantics there; zero content).
+func oxAllowedTable(extra ...byte) [256]bool {
+	var t [256]bool
+	const base = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~%!$&'()*+,;="
+	for i := 0; i < len(base); i++ {
+		t[base[i]] = true
+	}
+	for _, c := range extra {
+		t[c] = true
+	}
+	return t
+}
+
+var (
+	oxPathAllowed  = oxAllowedTable('/', ':', '@')
+	oxQueryAllowed = oxAllowedTable('/', ':', '@', '?')
+)
+
+func oxEscape(s string, allowed [256]bool) string {
+	need := false
+	for i := 0; i < len(s); i++ {
+		if !allowed[s[i]] {
+			need = true
+			break
+		}
+	}
+	if !need {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; allowed[c] {
+			b.WriteByte(c)
+		} else {
+			b.WriteByte('%')
+			b.WriteByte(upperHex[c>>4])
+			b.WriteByte(upperHex[c&15])
+		}
+	}
+	return b.String()
+}
+
+// encodeHref normalizes a final link href the way ox-html's
+// url-encode-url does: split scheme/authority/path/query/fragment on
+// the raw string, hexify path/query/fragment bytes outside the ox
+// allowed sets, reassemble from the raw pieces. net/url only decides
+// structure: URLs without scheme/host (which ox's parser likewise
+// cannot structure, passing them through) return byte-identical.
+func encodeHref(raw string) string {
+	u, err := u.Parse(raw)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return raw
+	}
+	head, rest := raw[:len(u.Scheme)+1], raw[len(u.Scheme)+1:]
+	if !strings.HasPrefix(rest, "//") {
+		return raw
+	}
+	rest = rest[2:]
+	end := len(rest)
+	for i := 0; i < len(rest); i++ {
+		if rest[i] == '/' || rest[i] == '?' || rest[i] == '#' {
+			end = i
+			break
+		}
+	}
+	head += "//" + rest[:end]
+	rest = rest[end:]
+	var path, query, frag string
+	hasQuery, hasFrag := false, false
+	if i := strings.IndexAny(rest, "?#"); i >= 0 {
+		path = rest[:i]
+		rest = rest[i:]
+		if rest[0] == '?' {
+			hasQuery = true
+			rest = rest[1:]
+			if i := strings.IndexByte(rest, '#'); i >= 0 {
+				query, frag, hasFrag = rest[:i], rest[i+1:], true
+			} else {
+				query = rest
+			}
+		} else {
+			hasFrag = true
+			frag = rest[1:]
+		}
+	} else {
+		path = rest
+	}
+	out := head + oxEscape(path, oxPathAllowed)
+	if hasQuery {
+		out += "?" + oxEscape(query, oxQueryAllowed)
+	}
+	if hasFrag {
+		out += "#" + oxEscape(frag, oxQueryAllowed)
+	}
+	return out
+}
+
 func (w *HTMLWriter) WriteRegularLink(l RegularLink) {
-	url := html.EscapeString(l.URL)
+	url := l.URL
 	if l.Protocol == "file" {
 		url = url[len("file:"):]
 	}
@@ -405,13 +511,17 @@ func (w *HTMLWriter) WriteRegularLink(l RegularLink) {
 	}
 	if prefix := w.document.Links[l.Protocol]; prefix != "" {
 		if tag := strings.TrimPrefix(l.URL, l.Protocol+":"); strings.Contains(prefix, "%s") || strings.Contains(prefix, "%h") {
-			url = html.EscapeString(strings.ReplaceAll(strings.ReplaceAll(prefix, "%s", tag), "%h", u.QueryEscape(tag)))
+			url = strings.ReplaceAll(strings.ReplaceAll(prefix, "%s", tag), "%h", u.QueryEscape(tag))
 		} else {
-			url = html.EscapeString(prefix) + tag
+			url = prefix + tag
 		}
 	} else if prefix := w.document.Links[l.URL]; prefix != "" {
-		url = html.EscapeString(strings.ReplaceAll(strings.ReplaceAll(prefix, "%s", ""), "%h", ""))
+		url = strings.ReplaceAll(strings.ReplaceAll(prefix, "%s", ""), "%h", "")
 	}
+	if l.Protocol != "file" {
+		url = encodeHref(url)
+	}
+	url = html.EscapeString(url)
 	switch l.Kind() {
 	case "image":
 		if l.Description == nil {
